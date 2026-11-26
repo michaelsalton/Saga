@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:saga="Saga.UI">
+    <ui:Template name="SettingsActions" src="SettingsActions.uxml" />
+    <!-- the title is bound in code: one template serves both the keyboard and the gamepad page -->
+    <saga:MenuPanel>
+        <!-- rows are built in code from the Player action map, for the device this page was built for -->
+        <ui:ScrollView name="bindings" mode="Vertical" class="settings-bindings" />
+        <ui:Instance template="SettingsActions" />
+    </saga:MenuPanel>
+</ui:UXML>

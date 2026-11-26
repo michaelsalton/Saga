@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec0eda2796efbb2448f0c0e7f33b9825, type: 3}
+  m_Name: SAGA_GrassClump
+  m_EditorClassIdentifier: Saga.World::Saga.World.GrassClumpProfile
+  atlas: {fileID: 2800000, guid: dffec256e15986a4b99ddac192a7a879, type: 3}
+  atlasSize: {x: 2048, y: 2048}
+  atlasRectsPixels:
+  - x: 177
+    y: 1571
+    width: 1646
+    height: 438
+  cardCount: 4
+  rows: 3
+  height: 0.5
+  rootSpread: 0.35
+  seed: 1
+  splay: 12
+  normalRounding: 1

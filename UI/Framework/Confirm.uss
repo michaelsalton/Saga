@@ -1,0 +1,19 @@
+.confirm {
+    background-color: var(--color-scrim);
+}
+
+.confirm > .menu {
+    align-items: center;
+    padding-right: 0;
+}
+
+.confirm .menu__panel {
+    width: 720px;
+    background-color: var(--color-surface);
+}
+
+.confirm__message {
+    font-size: var(--font-size-body);
+    color: var(--color-text-dim);
+    white-space: normal;
+}

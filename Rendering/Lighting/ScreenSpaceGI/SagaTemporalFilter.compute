@@ -1,0 +1,156 @@
+// per-pixel history rejection and sample-count accumulation (HDRP's TemporalFilter.compute, colour path)
+#pragma only_renderers d3d11 vulkan metal
+
+#pragma kernel ValidateHistory
+#pragma kernel TemporalAccumulation
+#pragma kernel CopyHistory
+#pragma kernel CopyDepthNormals
+
+#include "Packages/com.saltbox.saga/Rendering/Lighting/ScreenSpaceGI/SagaSSGICommon.hlsl"
+
+// HDRP's HistoryRejectionFlags; motion is never set because URP has no per-object motion stencil, and SSGI ignores it anyway
+#define HISTORYREJECTIONFLAGS_REPROJECTION 0x1
+#define HISTORYREJECTIONFLAGS_PREVIOUS_DEPTH 0x2
+#define HISTORYREJECTIONFLAGS_POSITION 0x4
+#define HISTORYREJECTIONFLAGS_NORMAL 0x8
+#define HISTORYREJECTIONFLAGS_COMBINED 0xF
+
+// below this cosine (about 49 degrees) last frame's normal is a different surface
+#define MAX_NORMAL_DIFFERENCE 0.65
+
+Texture2D<float> _SagaDepth;
+Texture2D<float4> _SagaNormals;
+Texture2D<float2> _SagaMotionVectors;
+Texture2D<float> _SagaHistoryDepth;
+Texture2D<float4> _SagaHistoryNormals;
+float _SagaPixelSpreadAngleTangent;
+// 0 discards every pixel's history: first frame, resize, or anything else scene-wide
+float _SagaHistoryValidity;
+
+RWTexture2D<uint> _SagaValidationRW;
+
+[numthreads(8, 8, 1)]
+void ValidateHistory(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    uint2 pixel = dispatchThreadId.xy;
+    if (any(pixel >= (uint2)_SagaScreenSize.xy)) return;
+
+    float depth = _SagaDepth[pixel];
+    float2 positionNDC = (pixel + 0.5) * _SagaScreenSize.zw;
+    float3 positionWS = ComputeWorldSpacePosition(positionNDC, depth, _SagaInverseViewProjection);
+
+    if (depth == UNITY_RAW_FAR_CLIP_VALUE || _SagaHistoryValidity == 0.0)
+    {
+        _SagaValidationRW[pixel] = HISTORYREJECTIONFLAGS_COMBINED;
+        return;
+    }
+
+    float2 velocity = _SagaMotionVectors[pixel];
+    float2 historyUV = positionNDC - velocity;
+    float2 historyTapCoord = historyUV * _SagaScreenSize.xy;
+
+    if (any(historyTapCoord >= _SagaScreenSize.xy) || any(historyTapCoord < 0))
+    {
+        _SagaValidationRW[pixel] = HISTORYREJECTIONFLAGS_COMBINED;
+        return;
+    }
+
+    float historyDepth = _SagaHistoryDepth.SampleLevel(sampler_LinearClamp, historyUV, 0);
+    if (historyDepth == UNITY_RAW_FAR_CLIP_VALUE)
+    {
+        _SagaValidationRW[pixel] = HISTORYREJECTIONFLAGS_PREVIOUS_DEPTH | HISTORYREJECTIONFLAGS_POSITION | HISTORYREJECTIONFLAGS_NORMAL;
+        return;
+    }
+
+    float3 normalWS = DecodeSagaNormal(_SagaNormals[pixel]);
+    uint rejection = 0;
+
+    // where last frame's pixel was in the world; if it's further than a few pixel footprints away it's not this surface
+    float3 historyPositionWS = ComputeWorldSpacePosition(historyUV, historyDepth, _SagaPreviousInverseViewProjection);
+    float maxRadius = ComputeMaxReprojectionWorldRadius(positionWS, normalWS, _SagaPixelSpreadAngleTangent);
+    if (length(historyPositionWS - positionWS) > maxRadius)
+        rejection |= HISTORYREJECTIONFLAGS_POSITION;
+
+    float3 historyNormalWS = DecodeSagaNormal(_SagaHistoryNormals[(uint2)historyTapCoord]);
+    if (dot(normalWS, historyNormalWS) < MAX_NORMAL_DIFFERENCE)
+        rejection |= HISTORYREJECTIONFLAGS_NORMAL;
+
+    _SagaValidationRW[pixel] = rejection;
+}
+
+Texture2D<float4> _SagaDenoiseInput;
+Texture2D<float4> _SagaHistorySignal;
+Texture2D<float> _SagaHistorySampleCount;
+Texture2D<uint> _SagaValidation;
+
+RWTexture2D<float4> _SagaAccumulationRW;
+RWTexture2D<float> _SagaAccumulationSampleCountRW;
+
+[numthreads(8, 8, 1)]
+void TemporalAccumulation(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    uint2 pixel = dispatchThreadId.xy;
+    if (any(pixel >= (uint2)_SagaScreenSize.xy)) return;
+
+    float depth = _SagaDepth[pixel];
+    if (depth == UNITY_RAW_FAR_CLIP_VALUE)
+    {
+        _SagaAccumulationRW[pixel] = 0.0;
+        _SagaAccumulationSampleCountRW[pixel] = 0.0;
+        return;
+    }
+
+    float2 velocity = _SagaMotionVectors[pixel];
+    float2 historyUV = (pixel + 0.5) * _SagaScreenSize.zw - velocity;
+
+    float4 color = _SagaDenoiseInput[pixel];
+    float4 history = max(_SagaHistorySignal.SampleLevel(sampler_LinearClamp, historyUV, 0), 0.0);
+    float sampleCount = _SagaHistorySampleCount.SampleLevel(sampler_LinearClamp, historyUV, 0);
+
+    bool historyInvalid = (_SagaValidation[pixel] != 0 ? 0.0 : 1.0) * _SagaHistoryValidity < 1.0;
+
+    float accumulationFactor;
+    if (historyInvalid || sampleCount == 0.0)
+    {
+        accumulationFactor = 0.0;
+        history = 0.0;
+        sampleCount = 1.0;
+    }
+    else
+    {
+        // a true running mean (1/n) for the first 8 frames, then a fixed 0.93 so the result keeps reacting to change
+        accumulationFactor = sampleCount >= 8.0 ? 0.93 : (sampleCount / (sampleCount + 1.0));
+        sampleCount = min(sampleCount + 1.0, 8.0);
+    }
+
+    _SagaAccumulationRW[pixel] = color * (1.0 - accumulationFactor) + history * accumulationFactor;
+    _SagaAccumulationSampleCountRW[pixel] = sampleCount;
+}
+
+Texture2D<float4> _SagaCopySignal;
+Texture2D<float> _SagaCopySampleCount;
+RWTexture2D<float4> _SagaHistorySignalRW;
+RWTexture2D<float> _SagaHistorySampleCountRW;
+
+// separate from accumulation because that kernel reads history at reprojected neighbours, so writing it in place would race
+[numthreads(8, 8, 1)]
+void CopyHistory(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    uint2 pixel = dispatchThreadId.xy;
+    if (any(pixel >= (uint2)_SagaScreenSize.xy)) return;
+    _SagaHistorySignalRW[pixel] = _SagaCopySignal[pixel];
+    _SagaHistorySampleCountRW[pixel] = _SagaCopySampleCount[pixel];
+}
+
+RWTexture2D<float> _SagaHistoryDepthRW;
+RWTexture2D<float4> _SagaHistoryNormalsRW;
+
+// next frame's validation and reprojection compare against this frame's depth and normals
+[numthreads(8, 8, 1)]
+void CopyDepthNormals(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    uint2 pixel = dispatchThreadId.xy;
+    if (any(pixel >= (uint2)_SagaScreenSize.xy)) return;
+    _SagaHistoryDepthRW[pixel] = _SagaDepth[pixel];
+    _SagaHistoryNormalsRW[pixel] = _SagaNormals[pixel];
+}

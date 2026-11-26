@@ -63,7 +63,7 @@ namespace Saga.UI
         {
             if (choices.Count == 0) return;
             // clamped, not wrapped: Ultra plus one stays Ultra
-            value = Mathf.Clamp(value + direction, 0, choices.Count - 1);
+            StepTo(Mathf.Clamp(value + direction, 0, choices.Count - 1));
         }
 
         void OnNavigationMove(NavigationMoveEvent moveEvent)

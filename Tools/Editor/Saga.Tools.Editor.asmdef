@@ -1,0 +1,25 @@
+{
+    "name": "Saga.Tools.Editor",
+    "rootNamespace": "Saga.Tools.Editor",
+    "references": [
+        "Saga.Rendering",
+        "Saga.Gameplay",
+        "Saga.UI",
+        "Saga.UI.Menus",
+        "Unity.Localization",
+        "Unity.Localization.Editor",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

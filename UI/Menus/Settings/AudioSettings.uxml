@@ -1,11 +1,58 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:saga="Saga.UI">
     <ui:Template name="SettingsActions" src="SettingsActions.uxml" />
-    <saga:MenuPanel title="Audio">
-        <saga:SettingsSlider label="Master Volume" low-value="0" high-value="1" step="0.01" format="0%" class="default-focus">
+    <saga:MenuPanel>
+        <Bindings>
+            <UnityEngine.Localization.LocalizedString property="Title" table="SagaUI" entry="settings.audio" />
+        </Bindings>
+        <saga:SettingsSlider low-value="0" high-value="1" step="0.01" format="0%" class="default-focus">
             <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="audio.master" />
                 <ui:DataBinding property="value" data-source-path="MasterVolume" binding-mode="TwoWay" />
             </Bindings>
         </saga:SettingsSlider>
+        <saga:SettingsSlider low-value="0" high-value="1" step="0.01" format="0%">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="audio.music" />
+                <ui:DataBinding property="value" data-source-path="MusicVolume" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsSlider>
+        <saga:SettingsSlider low-value="0" high-value="1" step="0.01" format="0%">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="audio.effects" />
+                <ui:DataBinding property="value" data-source-path="SfxVolume" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsSlider>
+        <saga:SettingsSlider low-value="0" high-value="1" step="0.01" format="0%">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="audio.voice" />
+                <ui:DataBinding property="value" data-source-path="VoiceVolume" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsSlider>
+        <saga:SettingsSlider low-value="0" high-value="1" step="0.01" format="0%">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="audio.interface" />
+                <ui:DataBinding property="value" data-source-path="UiVolume" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsSlider>
+        <saga:SettingsToggle>
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="audio.subtitles" />
+                <ui:DataBinding property="value" data-source-path="Subtitles" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsToggle>
+        <saga:SettingsToggle>
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="audio.sound_captions" />
+                <ui:DataBinding property="value" data-source-path="SoundCaptions" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsToggle>
+        <saga:SettingsStepper>
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="audio.caption_size" />
+                <UnityEngine.Localization.LocalizedStringList property="Choices" table="SagaUI" entry="audio.caption_size_options" />
+                <ui:DataBinding property="value" data-source-path="CaptionSize" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsStepper>
         <ui:Instance template="SettingsActions" />
     </saga:MenuPanel>
 </ui:UXML>

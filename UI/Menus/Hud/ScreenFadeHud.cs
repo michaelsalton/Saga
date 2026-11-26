@@ -15,13 +15,25 @@ namespace Saga.UI
 
         void Awake()
         {
+            // a prefab can't hold a reference to the scene's player, so an empty field finds it instead
+            if (travel == null) travel = FindAnyObjectByType<PlayerTravel>();
+            if (travel == null)
+            {
+                Debug.LogWarning("[ScreenFadeHud] No PlayerTravel in the scene; travel fades are off.", this);
+                enabled = false;
+                return;
+            }
             fade = new VisualElement { pickingMode = PickingMode.Ignore };
             fade.AddToClassList("layer");
             fade.AddToClassList("screen-fade");
             uiRoot.Hud.Add(fade);
         }
 
-        void OnDestroy() => uiRoot.Hud.Remove(fade);
+        // null when Awake found no player and stopped before building the fade
+        void OnDestroy()
+        {
+            if (fade != null) uiRoot.Hud.Remove(fade);
+        }
 
         void LateUpdate()
         {

@@ -19,7 +19,8 @@ namespace Saga.UI
             openAction = controls.FindAction("Player/GameMenu", throwIfNotFound: true);
             var previousTabAction = controls.FindAction("UI/PreviousTab", throwIfNotFound: true);
             var nextTabAction = controls.FindAction("UI/NextTab", throwIfNotFound: true);
-            gameMenu = new GameMenuScreen(gameMenuTemplate, previousTabAction, nextTabAction);
+            var scrollAction = controls.FindAction("UI/ScrollPage", throwIfNotFound: true);
+            gameMenu = new GameMenuScreen(gameMenuTemplate, previousTabAction, nextTabAction, scrollAction);
         }
 
         void OnEnable()

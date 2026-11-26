@@ -1,35 +1,27 @@
-using UnityEngine;
-using UnityEngine.SceneManagement;
+using System;
 
 namespace Saga.Gameplay
 {
     public static class GameSession
     {
-        // a scene load destroys every object, so the save being loaded rides across in a static
-        static SaveGame pendingLoad;
-
-        // with domain reload off in Enter Play Mode settings, statics survive from the last play session
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => pendingLoad = null;
-
         public static void NewGame(string sceneName)
         {
-            pendingLoad = null;
-            SceneManager.LoadSceneAsync(sceneName);
+            // a second press during the fade would wipe the session the running load is carrying
+            if (SceneLoader.IsLoading) return;
+            SaveSystem.BeginNew();
+            // the journal is static, so a run quit to the main menu would otherwise hand its notes to the next one
+            Journal.Clear();
+            SceneLoader.Load(sceneName, waitForContinue: true);
         }
 
-        public static void Continue(SaveGame save)
+        // onCovered runs once the cover is opaque; loading from the pause menu closes the menu there
+        public static void Continue(SaveGame save, Action onCovered = null)
         {
-            pendingLoad = save;
-            SceneManager.LoadSceneAsync(save.sceneName);
-        }
-
-        // cleared on read, so reloading the scene later starts fresh instead of re-applying an old save
-        public static SaveGame TakePendingLoad()
-        {
-            var save = pendingLoad;
-            pendingLoad = null;
-            return save;
+            // otherwise a Continue during a New Game load would apply this save to the new game's scene
+            if (SceneLoader.IsLoading) return;
+            // held by SaveSystem across the load; each system restores as it registers in the new scene
+            SaveSystem.BeginFromSave(save);
+            SceneLoader.Load(save.sceneName, onCovered, waitForContinue: true);
         }
     }
 }

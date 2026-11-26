@@ -1,0 +1,423 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: SagaUI_en-US
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.StringTable
+  m_LocaleId:
+    m_Code: en-US
+  m_SharedData: {fileID: 11400000, guid: d6351186b9fb373458d618304f7c3811, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 3986686894080
+    m_Localized: Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986741420032
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986745614336
+    m_Localized: Close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986745614337
+    m_Localized: Confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808640
+    m_Localized: Reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808641
+    m_Localized: Resume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808642
+    m_Localized: Continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808643
+    m_Localized: New Game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808644
+    m_Localized: Load Game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808645
+    m_Localized: Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808646
+    m_Localized: Credits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808647
+    m_Localized: Quit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808648
+    m_Localized: Paused
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808649
+    m_Localized: Save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808650
+    m_Localized: Quit to Menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808651
+    m_Localized: Quit to menu?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808652
+    m_Localized: Progress since your last save will be lost.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808653
+    m_Localized: Display
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808654
+    m_Localized: Graphics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808655
+    m_Localized: Controls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808656
+    m_Localized: Key Bindings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808657
+    m_Localized: Audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808658
+    m_Localized: Open Log Folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808659
+    m_Localized: Window Mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808660
+    m_Localized: Fullscreen,Borderless,Windowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808661
+    m_Localized: Resolution
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808662
+    m_Localized: VSync
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808663
+    m_Localized: Max Frame Rate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808664
+    m_Localized: Unlimited
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808665
+    m_Localized: Brightness
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808666
+    m_Localized: UI Scale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808667
+    m_Localized: Texture Quality
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808668
+    m_Localized: Shadow Quality
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808669
+    m_Localized: Low,Medium,High,Ultra
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808670
+    m_Localized: Ambient Occlusion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808671
+    m_Localized: Field of View
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808672
+    m_Localized: Mouse Sensitivity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808673
+    m_Localized: Stick Sensitivity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808674
+    m_Localized: Invert Y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808675
+    m_Localized: Crouch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808676
+    m_Localized: Sprint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808677
+    m_Localized: Hold,Toggle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808678
+    m_Localized: Head Bob
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808679
+    m_Localized: Idle Sway
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808680
+    m_Localized: Master Volume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808681
+    m_Localized: Music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808682
+    m_Localized: Effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808683
+    m_Localized: Voice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808684
+    m_Localized: Interface
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808685
+    m_Localized: Subtitles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808686
+    m_Localized: Sound Captions
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808687
+    m_Localized: Caption Size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808688
+    m_Localized: Small,Medium,Large,Extra Large
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808689
+    m_Localized: '{0}: {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808690
+    m_Localized: '[{0}]'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808691
+    m_Localized: Keyboard & Mouse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808692
+    m_Localized: Gamepad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808693
+    m_Localized: Press a key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808694
+    m_Localized: Press a button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808695
+    m_Localized: '{0} {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808696
+    m_Localized: Forward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808697
+    m_Localized: Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808698
+    m_Localized: Left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808699
+    m_Localized: Right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808700
+    m_Localized: Move
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808701
+    m_Localized: Look
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808702
+    m_Localized: Jump
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808703
+    m_Localized: Sprint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808704
+    m_Localized: Crouch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808705
+    m_Localized: Walk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808706
+    m_Localized: Interact
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808707
+    m_Localized: Pause
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808708
+    m_Localized: Game Menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808709
+    m_Localized: Torch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808710
+    m_Localized: Notes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808711
+    m_Localized: Images
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808712
+    m_Localized: No notes yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808713
+    m_Localized: No images yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808714
+    m_Localized: Switch tab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808715
+    m_Localized: Untitled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808716
+    m_Localized: Press any button to continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808717
+    m_Localized: Save Game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808718
+    m_Localized: Empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808719
+    m_Localized: Save failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808720
+    m_Localized: Overwrite {0}?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808721
+    m_Localized: The save in this slot will be replaced.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808722
+    m_Localized: Overwrite
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808723
+    m_Localized: Autosave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808724
+    m_Localized: Slot {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808725
+    m_Localized: Game saved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3986749808726
+    m_Localized: Item collected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4704240033792
+    m_Localized: Vibration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9357753212928
+    m_Localized: Render Scale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9357753212929
+    m_Localized: Upscaler
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9357753212930
+    m_Localized: Bilinear,FSR 1,STP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940589490176
+    m_Localized: Bilinear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656000
+    m_Localized: FSR 1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656001
+    m_Localized: STP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656002
+    m_Localized: FSR 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656003
+    m_Localized: DLSS
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []

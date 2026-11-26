@@ -34,6 +34,7 @@ namespace Saga.UI
                 if (clamped == selectedIndex) return;
                 selectedIndex = clamped;
                 ApplySelection();
+                UICueEvent.Send(this, UICue.TabSwitch);
                 SelectedIndexChanged?.Invoke(selectedIndex);
             }
         }
@@ -58,8 +59,10 @@ namespace Saga.UI
             {
                 int index = i;
                 // mouse-only: LB/RB switches tabs, so the gamepad never has to navigate up into the header row
-                var header = new Button(() => SelectedIndex = index) { text = (content[i] as MenuTab)?.Label, focusable = false };
+                var tab = content[i] as MenuTab;
+                var header = new Button(() => SelectedIndex = index) { text = tab?.Label, focusable = false };
                 header.AddToClassList(HeaderUssClassName);
+                if (tab != null) tab.Header = header;
                 headerRow.Add(header);
             }
             ApplySelection();

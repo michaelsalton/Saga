@@ -1,3 +1,4 @@
+using Unity.Properties;
 using UnityEngine.UIElements;
 
 namespace Saga.UI
@@ -15,7 +16,8 @@ namespace Saga.UI
         // UXML children land in the panel body, under the title, instead of beside the scrim
         public override VisualElement contentContainer => body;
 
-        [UxmlAttribute]
+        // CreateProperty makes it a binding target, so a LocalizedString in UXML can write it
+        [UxmlAttribute, CreateProperty]
         public string Title
         {
             get => titleLabel.text;

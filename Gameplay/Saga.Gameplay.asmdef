@@ -2,7 +2,11 @@
     "name": "Saga.Gameplay",
     "rootNamespace": "Saga.Gameplay",
     "references": [
+        "Saga.Audio",
+        "Saga.Rendering",
+        "Saga.World",
         "Unity.InputSystem",
+        "Unity.Localization",
         "Unity.Cinemachine",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime"
@@ -14,6 +18,17 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "defineConstraints": [],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.modules.nvidia",
+            "expression": "1.0.0",
+            "define": "ENABLE_NVIDIA_MODULE"
+        },
+        {
+            "name": "com.unity.modules.amd",
+            "expression": "1.0.0",
+            "define": "ENABLE_AMD_MODULE"
+        }
+    ],
     "noEngineReferences": false
 }

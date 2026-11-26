@@ -1,5 +1,6 @@
 using Saga.Gameplay;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace Saga.UI
@@ -7,28 +8,40 @@ namespace Saga.UI
     [DisallowMultipleComponent]
     public class MainMenuController : MonoBehaviour
     {
+        // what the Key Bindings page rebinds; the same asset the player scripts read
+        [SerializeField] InputActionAsset controls;
         [SerializeField] UIRoot uiRoot;
         [SerializeField] string title;
-        // must be in Build Profiles' scene list or the load fails
-        [SerializeField] string newGameScene;
+        // the drawer warns when it isn't in the build's scene list, where the load would fail
+        [SerializeField] SceneReference newGameScene;
         [Header("Screens")]
         [SerializeField] VisualTreeAsset mainMenuTemplate;
         [SerializeField] VisualTreeAsset settingsTemplate;
         [SerializeField] VisualTreeAsset displayTemplate;
         [SerializeField] VisualTreeAsset graphicsTemplate;
         [SerializeField] VisualTreeAsset controlsTemplate;
+        [SerializeField] VisualTreeAsset keyBindingsMenuTemplate;
+        [SerializeField] VisualTreeAsset keyBindingsTemplate;
         [SerializeField] VisualTreeAsset audioTemplate;
+        [SerializeField] VisualTreeAsset saveSlotsTemplate;
+        [Header("Credits")]
+        [SerializeField] Credits credits;
+        [SerializeField] VisualTreeAsset creditsTemplate;
+        [SerializeField] float creditsPixelsPerSecond = 60f;
 
         MainMenuScreen mainMenu;
+        SaveSlotScreen loadScreen;
         SaveGame save;
 
         void Awake()
         {
-            // read once up front: Continue is enabled only if the file actually loads, not merely exists
-            save = SaveGame.Load();
-            var settingsScreen = SettingsScreen.Create(GameSettings.Current, uiRoot,
-                settingsTemplate, displayTemplate, graphicsTemplate, controlsTemplate, audioTemplate);
-            mainMenu = new MainMenuScreen(mainMenuTemplate, settingsScreen, title, save != null, OnContinue, OnNewGame);
+            // read once up front: Continue is enabled only if a file actually loads, not merely exists
+            save = SaveSlots.MostRecent();
+            var settingsScreen = SettingsScreen.Create(GameSettings.Current, uiRoot, controls,
+                settingsTemplate, displayTemplate, graphicsTemplate, controlsTemplate, keyBindingsMenuTemplate, keyBindingsTemplate, audioTemplate);
+            var creditsScreen = credits != null && creditsTemplate != null ? new CreditsScreen(creditsTemplate, credits, creditsPixelsPerSecond) : null;
+            loadScreen = saveSlotsTemplate != null ? new SaveSlotScreen(saveSlotsTemplate, SaveSlotScreen.Mode.Load, OnLoadSlot) : null;
+            mainMenu = new MainMenuScreen(mainMenuTemplate, settingsScreen, creditsScreen, loadScreen, title, save != null, OnContinue, OnNewGame);
         }
 
         void Start()
@@ -47,10 +60,24 @@ namespace Saga.UI
         void OnNewGame()
         {
             BeginLoading();
-            GameSession.NewGame(newGameScene);
+            GameSession.NewGame(newGameScene.Path);
+        }
+
+        bool OnLoadSlot(string slot)
+        {
+            // read again rather than trusted from the list: the file could have changed since the screen opened
+            var chosen = SaveGame.Load(slot);
+            if (chosen == null) return false;
+            BeginLoading();
+            GameSession.Continue(chosen);
+            return true;
         }
 
         // the load is async, so a second click would queue a second load on top of the first
-        void BeginLoading() => mainMenu.Root.SetEnabled(false);
+        void BeginLoading()
+        {
+            mainMenu.Root.SetEnabled(false);
+            loadScreen?.Root.SetEnabled(false);
+        }
     }
 }

@@ -1,0 +1,19 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:saga="Saga.UI">
+    <ui:VisualElement class="note">
+        <ui:VisualElement class="note__paper">
+            <ui:Label name="title" class="note__title" />
+            <ui:ScrollView name="page" class="note__page" horizontal-scroller-visibility="Hidden">
+                <!-- filled in code from the Readable -->
+                <ui:Image name="image" class="note__image" />
+                <ui:Label name="body" class="note__body" />
+            </ui:ScrollView>
+        </ui:VisualElement>
+        <saga:MenuActions class="note__actions">
+            <saga:MenuAction name="back" cue="Back" action="UI/Cancel" input-triggers="false" class="default-focus">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="LabelText" table="SagaUI" entry="common.close" />
+                </Bindings>
+            </saga:MenuAction>
+        </saga:MenuActions>
+    </ui:VisualElement>
+</ui:UXML>

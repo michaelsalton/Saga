@@ -96,7 +96,7 @@ namespace Saga.UI
                 int index = i;
                 var option = new Label(choices[i]);
                 option.AddToClassList(OptionUssClassName);
-                option.RegisterCallback<PointerEnterEvent>(_ => Highlight(index));
+                option.RegisterCallback<PointerEnterEvent>(_ => MoveHighlight(index));
                 option.RegisterCallback<ClickEvent>(clickEvent =>
                 {
                     clickEvent.StopPropagation();
@@ -106,6 +106,7 @@ namespace Saga.UI
             }
 
             host.Add(overlay);
+            UICueEvent.Send(this, UICue.Submit);
             Rect inputRect = host.WorldToLocal(Input.worldBound);
             list.style.left = inputRect.x;
             list.style.width = inputRect.width;
@@ -133,8 +134,18 @@ namespace Saga.UI
 
         void Choose(int index)
         {
+            // re-picking the current option raises no ChangeEvent, and a silent confirm reads as a dropped input
+            if (index == value) UICueEvent.Send(this, UICue.Submit);
             value = index;
             Close();
+        }
+
+        // the list keeps focus while the highlight moves, so focus-based move sounds never hear this
+        void MoveHighlight(int index)
+        {
+            if (index == highlightedIndex || index < 0 || index >= list.contentContainer.childCount) return;
+            Highlight(index);
+            UICueEvent.Send(this, UICue.Move);
         }
 
         void Highlight(int index)
@@ -164,21 +175,22 @@ namespace Saga.UI
             // closed, left/right steps through the options without opening the list
             int direction = HorizontalDirection(moveEvent);
             if (direction == 0 || choices.Count == 0) return;
-            value = Mathf.Clamp(value + direction, 0, choices.Count - 1);
+            StepTo(Mathf.Clamp(value + direction, 0, choices.Count - 1));
             ConsumeNavigation(moveEvent);
         }
 
         void OnOverlayPointerDown(PointerDownEvent pointerEvent)
         {
             if (pointerEvent.target != overlay) return;
+            UICueEvent.Send(this, UICue.Back);
             Close();
             pointerEvent.StopPropagation();
         }
 
         void OnListNavigationMove(NavigationMoveEvent moveEvent)
         {
-            if (moveEvent.direction == NavigationMoveEvent.Direction.Up) Highlight(highlightedIndex - 1);
-            else if (moveEvent.direction == NavigationMoveEvent.Direction.Down) Highlight(highlightedIndex + 1);
+            if (moveEvent.direction == NavigationMoveEvent.Direction.Up) MoveHighlight(highlightedIndex - 1);
+            else if (moveEvent.direction == NavigationMoveEvent.Direction.Down) MoveHighlight(highlightedIndex + 1);
             // every direction is swallowed, so focus can't escape to the rows behind the list
             ConsumeNavigation(moveEvent);
         }
@@ -191,6 +203,7 @@ namespace Saga.UI
 
         void OnListCancel(NavigationCancelEvent cancelEvent)
         {
+            UICueEvent.Send(this, UICue.Back);
             Close();
             // stopped here, or it would bubble on to the screen stack and close the whole page
             cancelEvent.StopPropagation();

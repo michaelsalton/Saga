@@ -1,0 +1,50 @@
+// every mip of the depth buffer packed into one atlas, each texel holding the nearest depth of the block it covers (HDRP's DepthPyramid)
+#pragma only_renderers d3d11 vulkan metal
+
+#pragma kernel CopyDepth
+#pragma kernel Downsample
+
+#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+
+// reversed Z stores near as 1, so "nearest" is the larger value
+#if UNITY_REVERSED_Z
+#define NEAREST_DEPTH(a, b) max((a), (b))
+#else
+#define NEAREST_DEPTH(a, b) min((a), (b))
+#endif
+
+Texture2D<float> _SagaSourceDepth;
+RWTexture2D<float> _SagaDepthPyramidRW;
+
+// xy offset of the source mip in the atlas, zw its last valid texel
+int4 _SagaSourceOffsetAndLimit;
+// xy offset of the destination mip in the atlas, zw its size
+int4 _SagaDestinationOffsetAndSize;
+
+[numthreads(8, 8, 1)]
+void CopyDepth(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    int2 pixel = dispatchThreadId.xy;
+    if (any(pixel >= _SagaDestinationOffsetAndSize.zw)) return;
+    _SagaDepthPyramidRW[pixel] = _SagaSourceDepth[pixel];
+}
+
+[numthreads(8, 8, 1)]
+void Downsample(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    int2 destination = dispatchThreadId.xy;
+    if (any(destination >= _SagaDestinationOffsetAndSize.zw)) return;
+
+    int2 sourceOffset = _SagaSourceOffsetAndLimit.xy;
+    int2 sourceLimit = _SagaSourceOffsetAndLimit.zw;
+    int2 readUpperLeft = destination * 2;
+    // mips round their size up, so the last row or column can point one past the source; clamping repeats the edge instead
+    float depth00 = _SagaDepthPyramidRW[sourceOffset + min(readUpperLeft + int2(0, 0), sourceLimit)];
+    float depth10 = _SagaDepthPyramidRW[sourceOffset + min(readUpperLeft + int2(1, 0), sourceLimit)];
+    float depth01 = _SagaDepthPyramidRW[sourceOffset + min(readUpperLeft + int2(0, 1), sourceLimit)];
+    float depth11 = _SagaDepthPyramidRW[sourceOffset + min(readUpperLeft + int2(1, 1), sourceLimit)];
+
+    // the nearest of the four: a ray that passes in front of this value can't hit anything in the block
+    float nearest = NEAREST_DEPTH(NEAREST_DEPTH(depth00, depth10), NEAREST_DEPTH(depth01, depth11));
+    _SagaDepthPyramidRW[_SagaDestinationOffsetAndSize.xy + destination] = nearest;
+}

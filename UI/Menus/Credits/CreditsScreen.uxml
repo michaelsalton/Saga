@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:saga="Saga.UI">
+    <ui:VisualElement class="credits">
+        <ui:VisualElement name="viewport" class="credits__viewport">
+            <!-- filled in code from the Credits asset -->
+            <ui:VisualElement name="roll" class="credits__roll" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <saga:MenuActions class="credits__actions">
+            <saga:MenuAction name="back" cue="Back" action="UI/Cancel" input-triggers="false" class="default-focus">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="LabelText" table="SagaUI" entry="common.back" />
+                </Bindings>
+            </saga:MenuAction>
+        </saga:MenuActions>
+    </ui:VisualElement>
+</ui:UXML>

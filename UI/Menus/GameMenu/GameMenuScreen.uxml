@@ -1,15 +1,46 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:saga="Saga.UI">
     <ui:VisualElement class="game-menu">
         <saga:MenuTabs>
-            <saga:MenuTab label="Tab 1">
-                <saga:MenuButton text="Item 1" class="default-focus" />
-                <saga:MenuButton text="Item 2" />
-                <saga:MenuButton text="Item 3" />
+            <saga:MenuTab name="notes">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="Label" table="SagaUI" entry="game_menu.notes" />
+                </Bindings>
+                <!-- filled in code from the Journal each time the menu opens -->
+                <ui:VisualElement class="journal">
+                    <ui:ScrollView class="journal__list" horizontal-scroller-visibility="Hidden" />
+                    <ui:VisualElement class="journal__reader">
+                        <ui:Label class="journal__title" />
+                        <ui:ScrollView class="journal__page" horizontal-scroller-visibility="Hidden">
+                            <ui:Image class="journal__image" />
+                            <ui:Label class="journal__body" />
+                        </ui:ScrollView>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label class="journal__empty">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="game_menu.no_notes" />
+                    </Bindings>
+                </ui:Label>
             </saga:MenuTab>
-            <saga:MenuTab label="Tab 2">
-                <saga:MenuButton text="Item 1" class="default-focus" />
-                <saga:MenuButton text="Item 2" />
-                <saga:MenuButton text="Item 3" />
+            <saga:MenuTab name="images">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="Label" table="SagaUI" entry="game_menu.images" />
+                </Bindings>
+                <ui:VisualElement class="journal journal--images">
+                    <ui:ScrollView class="journal__list" horizontal-scroller-visibility="Hidden" />
+                    <ui:VisualElement class="journal__reader">
+                        <ui:Label class="journal__title" />
+                        <ui:ScrollView class="journal__page" horizontal-scroller-visibility="Hidden">
+                            <ui:Image class="journal__image" />
+                            <ui:Label class="journal__body" />
+                        </ui:ScrollView>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label class="journal__empty">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="game_menu.no_images" />
+                    </Bindings>
+                </ui:Label>
             </saga:MenuTab>
             <saga:MenuTab label="Tab 3">
                 <saga:MenuButton text="Item 1" class="default-focus" />
@@ -27,13 +58,21 @@
                 <ui:VisualElement class="game-menu__hint hinted">
                     <saga:ControlHint action="UI/PreviousTab" />
                     <saga:ControlHint action="UI/NextTab" />
-                    <ui:Label text="Switch tab" />
+                    <ui:Label>
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="game_menu.switch_tab" />
+                        </Bindings>
+                    </ui:Label>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="game-menu__actions">
                 <ui:Button name="resume" focusable="false" class="game-menu__bar-button hinted">
                     <saga:ControlHint action="UI/Cancel" />
-                    <ui:Label text="Resume" picking-mode="Ignore" />
+                    <ui:Label picking-mode="Ignore">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="common.resume" />
+                        </Bindings>
+                    </ui:Label>
                 </ui:Button>
             </ui:VisualElement>
         </ui:VisualElement>

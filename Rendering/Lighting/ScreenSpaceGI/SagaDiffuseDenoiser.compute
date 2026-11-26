@@ -1,0 +1,152 @@
+// edge-aware blur over a disk on each pixel's tangent plane (HDRP's DiffuseDenoiser.compute, full-resolution colour path)
+#pragma only_renderers d3d11 vulkan metal
+
+#pragma kernel GeneratePointDistribution
+#pragma kernel BilateralFilter
+
+#include "Packages/com.saltbox.saga/Rendering/Lighting/ScreenSpaceGI/SagaSSGICommon.hlsl"
+
+#define PIXEL_RADIUS_TOLERANCE_THRESHOLD 2
+#define FILTER_SAMPLE_COUNT 16
+
+RWStructuredBuffer<float2> _SagaPointDistributionRW;
+StructuredBuffer<float2> _SagaPointDistribution;
+
+// 64 disk points: four 16-tap sets, so the jittered first pass can rotate through a different set each frame
+[numthreads(64, 1, 1)]
+void GeneratePointDistribution(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    _SagaPointDistributionRW[dispatchThreadId.x] = SampleDiskCubic(SagaLowDiscrepancySample(dispatchThreadId.x, 0), SagaLowDiscrepancySample(dispatchThreadId.x, 1));
+}
+
+Texture2D<float> _SagaDepth;
+Texture2D<float4> _SagaNormals;
+Texture2D<float4> _SagaDenoiseInput;
+RWTexture2D<float4> _SagaDenoiseOutputRW;
+
+float _SagaDenoiserFilterRadius;
+float _SagaPixelSpreadAngleTangent;
+// which 16-point set to use this frame, or -1 to always use the first
+int _SagaJitterFramePeriod;
+
+float Square(float value)
+{
+    return value * value;
+}
+
+float Gaussian(float radius, float sigma)
+{
+    return exp(-Square(radius / sigma));
+}
+
+struct BilateralData
+{
+    float3 position;
+    float depth01;
+    float eyeDepth;
+    float3 normal;
+};
+
+BilateralData TapBilateralData(uint2 coord)
+{
+    BilateralData key;
+    float deviceDepth = _SagaDepth[coord];
+    key.depth01 = Linear01Depth(deviceDepth, _SagaZBufferParams);
+    key.eyeDepth = LinearEyeDepth(deviceDepth, _SagaZBufferParams);
+    key.position = SagaPositionFromPixel(coord, deviceDepth);
+    key.normal = DecodeSagaNormal(_SagaNormals[coord]);
+    return key;
+}
+
+// HDRP's depth, normal and plane weights, each at strength 1
+float ComputeBilateralWeight(BilateralData center, BilateralData tap)
+{
+    float depthWeight = max(0.0, 1.0 - abs(tap.depth01 - center.depth01));
+
+    // cos^4 falls off fast, so even moderately bent normals contribute little
+    float normalCloseness = Square(Square(max(0.0, dot(tap.normal, center.normal))));
+    float normalWeight = max(0.0, 1.0 - (1.0 - normalCloseness));
+
+    float3 offset = center.position - tap.position;
+    float distanceSquared = dot(offset, offset);
+    // how far the tap sits off either surface's plane, relative to how far away it is
+    float planeError = max(abs(dot(offset, tap.normal)), abs(dot(offset, center.normal)));
+    float planeWeight = (distanceSquared < 0.0001) ? 1.0 : pow(max(0.0, 1.0 - 2.0 * planeError / sqrt(distanceSquared)), 2.0);
+
+    return depthWeight * normalWeight * planeWeight;
+}
+
+// purely empirical in HDRP: radius grows from distance/5 to distance/50 of the camera distance, flattening out by 500 m
+float ComputeMaxDenoisingRadius(float3 positionWS)
+{
+    float distanceToPoint = SagaDistanceToCamera(positionWS);
+    return distanceToPoint * _SagaDenoiserFilterRadius / lerp(5.0, 50.0, saturate(distanceToPoint / 500.0));
+}
+
+[numthreads(8, 8, 1)]
+void BilateralFilter(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    uint2 pixel = dispatchThreadId.xy;
+    if (any(pixel >= (uint2)_SagaScreenSize.xy)) return;
+
+    BilateralData center = TapBilateralData(pixel);
+
+    if (center.depth01 == 1.0)
+    {
+        _SagaDenoiseOutputRW[pixel] = float4(0.0, 0.0, 0.0, 0.0);
+        return;
+    }
+
+    float3x3 localToWorld = GetLocalFrame(center.normal);
+
+    float4 colorSum = 0.0;
+    float weightSum = 0.0;
+
+    // never smaller than two pixel footprints, so distant or edge-on surfaces still get filtered
+    float denoisingRadius = ComputeMaxReprojectionWorldRadius(center.position, center.normal, _SagaPixelSpreadAngleTangent, ComputeMaxDenoisingRadius(center.position), PIXEL_RADIUS_TOLERANCE_THRESHOLD);
+    float sigma = 0.9 * denoisingRadius;
+
+    int sampleOffset = 0;
+    if (_SagaJitterFramePeriod != -1)
+        sampleOffset += _SagaJitterFramePeriod * FILTER_SAMPLE_COUNT;
+
+    for (uint sampleIndex = 0; sampleIndex < FILTER_SAMPLE_COUNT; ++sampleIndex)
+    {
+        float2 diskSample = _SagaPointDistribution[sampleIndex + sampleOffset] * denoisingRadius;
+
+        // the disk lies on the surface, so taps follow the geometry instead of a flat screen-space kernel
+        float3 tapPositionWS = center.position + localToWorld[0] * diskSample.x + localToWorld[1] * diskSample.y;
+        float4 tapClip = mul(_SagaViewProjection, float4(tapPositionWS, 1.0));
+        tapClip.xyz /= tapClip.w;
+
+        if (tapClip.x > 1.0 || tapClip.x < -1.0 || tapClip.y > 1.0 || tapClip.y < -1.0)
+            continue;
+
+        float2 tapNDC = tapClip.xy * 0.5 + 0.5;
+    #if UNITY_UV_STARTS_AT_TOP
+        tapNDC.y = 1.0 - tapNDC.y;
+    #endif
+        uint2 tapCoord = (uint2)(tapNDC * _SagaScreenSize.xy);
+
+        BilateralData tapData = TapBilateralData(tapCoord);
+
+        // w is the tap's view depth; if the depth buffer there is 10 cm off, the disk point is floating off some other surface
+        if (tapData.depth01 == 1.0 || abs(tapData.eyeDepth - tapClip.w) > 0.1)
+            continue;
+
+        float radius = length(diskSample);
+        float weight = radius > 0.001 ? Gaussian(radius, sigma) * ComputeBilateralWeight(center, tapData) : 1.0;
+
+        colorSum += _SagaDenoiseInput[tapCoord] * weight;
+        weightSum += weight;
+    }
+
+    if (weightSum == 0.0)
+    {
+        colorSum += _SagaDenoiseInput[pixel];
+        weightSum += 1.0;
+    }
+
+    // alpha (the hit share) is filtered with the colour so the forward pass's probe blend stays consistent with it
+    _SagaDenoiseOutputRW[pixel] = colorSum / weightSum;
+}

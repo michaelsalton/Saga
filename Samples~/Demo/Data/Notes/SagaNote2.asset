@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05f60c1f412912144b345d11398de321, type: 3}
+  m_Name: SagaNote2
+  m_EditorClassIdentifier: Saga.Gameplay::Saga.Gameplay.NoteAsset
+  kind: 1
+  title: A strange image
+  body: Curiouser and curiouser
+  image: {fileID: 2800000, guid: 662bf3045956406695bdd8e5f9c261ef, type: 3}

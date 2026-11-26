@@ -6,7 +6,7 @@ namespace Saga.Gameplay
     /// Turns an object to face the camera — the classic trick for sprites/quads living in a 3D world.
     /// Attach to any sprite prop (e.g. the ones scattered by ScatterVolume).
     ///
-    /// Tuned for Vice's ORTHOGRAPHIC angled top-down camera: under orthographic projection every view
+    /// Built for an ORTHOGRAPHIC camera: under orthographic projection every view
     /// ray is parallel, so a billboard must align to the camera's ROTATION, not point at its position
     /// (pointing at the position would fan edge sprites inward). Because that rotation is identical for
     /// every billboard on screen, it's computed once per frame and shared across all instances — a whole

@@ -1,23 +1,81 @@
 # Saga
 
-Saga is a custom physically based rendering library for Unity's Universal Render Pipeline (URP 17). It replaces URP's Lit shader with its own PBR shading model and adds a small set of renderer features and components on top: outlines and water. Each system is an independent, tunable component.
+Saga is a game framework for Unity's Universal Render Pipeline (URP 17). Its core is a custom physically based rendering library that replaces URP's Lit shader with its own PBR shading model and adds renderer features on top. Around that sit world-building (terrain, roads, splines), gameplay (player, camera, interaction, saving), and a UI framework. Each area is its own assembly, and rendering depends on none of the others.
+
+## Installing in a project
+
+Requires Unity 7 (7000.0 or later) with URP 17.7. Saga uses URP 17.7's upscaler API, so it won't install on Unity 6. Package Manager pulls in its dependencies (URP, Input System, Localization, Cinemachine, Splines) on its own.
+
+Install it as a package (git URL, embedded under `Packages/`, or a local `file:` path). Don't copy it into `Assets/`: its shaders include each other by `Packages/com.saltbox.saga/...` paths, which only resolve for a package.
+
+1. Package Manager > + > Add package from git URL: `git@github.com:michaelsalton/Saga.git#v0.2.0` (SSH, so the machine needs a key with access to the repo). Pin a tag: an untagged URL follows whatever was pushed last.
+2. **Saga > Project Setup** (Project Settings > Saga). Fix each item marked Needs fixing; Optional items are for development builds.
+3. In a scene: **GameObject > Saga > Game UI** and **Player** for a level, **Main Menu UI** for the menu scene. References to the player and save controller fill themselves in at startup.
+4. To change a config for this game (tips, mixer, warmup traces), use **Create project copy** on the setup page and edit the copy.
+5. Optional content: Package Manager > Saga > **Samples**. **Demo** (scenes, props, example credits and notes, terrain) and **Material Library** (Saga/Standard materials and their textures, about 2 GB) import into `Assets/Samples/Saga/<version>/`. The Demo's scenes use the Material Library, so import both for them. The furnace test isn't a sample: Saga generates it into `Assets/Saga/Furnace`.
+
+### DLSS and FSR 2
+
+The Graphics settings page only offers upscalers that can run on the machine. DLSS and FSR 2 also need Unity's built-in vendor modules, which Saga doesn't depend on, so a project has to add them itself: `com.unity.modules.nvidia` and `com.unity.modules.amd` in `Packages/manifest.json` (version `1.0.0`). Without them, the list stops at STP.
+
+### Using your own input actions
+
+Saga's components each take an Input Action Asset, and the prefabs point at `Defaults/Input/SagaPlayerControls`. A game that swaps in its own asset has to keep these names, since Saga looks them up by name and throws if they're missing:
+
+- Map `Player`: `Move`, `Look`, `Jump`, `Crouch`, `Sprint`, `Walk`, `Interact`, `Torch`, `Pause`, `GameMenu`
+- Map `UI`: `CloseMenu`, `NextTab`, `PreviousTab`, `ScrollPage`
+
+The key bindings page lists the actions in the `Player` map.
+
+An installed package is read-only. Saga writes nothing into itself at runtime; editor tools that generate content (furnace test, captures) write under `Assets/Saga/`.
+
+## Developing Saga
+
+Saga is developed as an embedded package (a git submodule under a game's `Packages/`), so its files are writable. Test scenes and media live in the separate **SagaTestbed** project, which references this same folder by path (`file:../../Vice/Packages/com.saltbox.saga`). After changing the UI or player setup in the testbed's scenes, run **Saga > Development > Save Prefabs From Open Scene** there and check the Console for dependencies outside the package.
+
+The samples are authored in the testbed under `Assets/Saga/Demo` and `Assets/Saga/Material Library`; **Saga > Development > Export Samples** copies them, `.meta` files included, into `Samples~`, which Unity never imports. Don't import Saga's own samples back into the testbed: the copies would carry the same GUIDs as the originals. Content in the samples must not reference anything outside the samples and the package; copy it in with new GUIDs instead.
+
+The Demo sample includes assets from the LeartesStudios "Miami Vice City" Asset Store pack (the grass prefab's mesh and textures, and the steel material's textures). Asset Store licenses generally allow use in your own projects but not redistribution, so keep the Saga repo private while they're in it.
+
+## Layout
+
+Code is grouped by feature: everything a feature owns (C#, shaders, editor code) sits in that feature's folder.
+
+| Folder | Assembly | Contents |
+|---|---|---|
+| `Rendering/` | `Saga.Rendering` | The core stack: shared shader library, `Saga/Standard`, lighting, camera, post effects, debug views |
+| `Rendering/ShaderLibrary/` | — | `.hlsl` includes shared by more than one feature |
+| `Rendering/Standard/` | — | `Saga/Standard` and its shader GUI |
+| `Rendering/Lighting/` | — | Time of day, sky, reflection probes, screen-space GI |
+| `Rendering/Camera/` | — | Camera basis, pixel camera, display settings |
+| `Rendering/Post/` | — | Quantize, outline, backdrop blur |
+| `Rendering/Debug/` | — | Buffer debug view, furnace test |
+| `Rendering/Warmup/` | — | Pipeline state precaching from traced `GraphicsStateCollection`s, compiled under the main menu and finished under the loading cover |
+| `Rendering/Editor/` | `Saga.Rendering.Editor` | The editor assembly; each feature's `Editor/` folder joins it through an `.asmref` |
+| `World/` | `Saga.World` | Features that live in the world: Water, Grass, Terrain, Foliage, Wind, roads, splines |
+| `World/Editor/` | `Saga.World.Editor` | The editor assembly; each feature's `Editor/` folder joins it through an `.asmref` |
+| `Audio/` | `Saga.Audio` | Mixer buses and their volumes, pause, and music that crossfades across scene loads; references nothing else in Saga, so Gameplay and UI can both use it |
+| `Gameplay/` | `Saga.Gameplay` | Player, camera, interaction, saving, settings |
+| `UI/` | `Saga.UI`, `Saga.UI.Menus` | UI framework and menus |
+| `Tools/DevTools/` | `Saga.DevTools` | In-game debug console (backtick) and frame-time graph. Compiles only under `UNITY_EDITOR`, `DEVELOPMENT_BUILD` or `SAGA_DEV_TOOLS`, so release builds don't contain it; nothing may reference it except code under the same constraint |
+| `Tools/Editor/` | `Saga.Tools.Editor` | Hierarchy folders, toolbar, level-design tools, importers, Project Settings > Saga, the GameObject > Saga prefabs |
+| `Settings/` | — | Render pipeline, renderer, and volume assets; Project Settings > Saga copies them into a project rather than using them in place |
+| `Defaults/` | — | Fallback configs under `Resources/SagaDefaults` (audio, loading screen, shader warmup), the mixer, default controls, the UI click; a project's own copy under `Resources/Saga` wins |
+| `Prefabs/` | — | Game UI, main menu UI and player, saved from the testbed's scenes |
+| `UI/Glyphs/` | — | Control-prompt art (Kenney input prompts, CC0) and `SagaControlGlyphs`, which maps bindings to it |
+| `Samples~/` | — | Demo and Material Library, importable from Package Manager; exported from the testbed |
+| `Docs~/` | — | Notes and plans; the `~` keeps Unity from importing them |
+
+`Saga.World` references `Saga.Rendering`; never the reverse. A world feature can use the core stack, but the core stack knows nothing about water or grass.
+
+Inside a feature folder:
+
+- Larger World features split into `Runtime/`, `Shaders/` and `Editor/`. Small features keep their C# and shaders side by side.
+- An `Editor/` folder inside a feature needs an `.asmref` pointing at its area's editor assembly. Without one, an assembly definition claims its whole folder tree, so the editor code would compile into the runtime assembly and break player builds.
+- An include goes in `Rendering/ShaderLibrary/` only once a second feature needs it; until then it stays in its feature's folder.
 
 ## Standard shader
 
-`Saga/Standard` is a metallic-roughness PBR shader. Direct lighting is Cook-Torrance: a GGX (Trowbridge-Reitz) normal distribution, height-correlated Smith masking-shadowing, and Schlick's Fresnel approximation, applied to the main light and every additional light. Indirect lighting combines baked GI or light probes for diffuse with URP's reflection probes for specular, weighted by an analytic environment BRDF fit, so the indirect term needs no lookup texture. The shared BRDF terms live in `ShaderLibrary/PBR.hlsl`.
+`Saga/Standard` is a metallic-roughness PBR shader. Direct lighting is Cook-Torrance: a GGX (Trowbridge-Reitz) normal distribution, height-correlated Smith masking-shadowing, and Schlick's Fresnel approximation, applied to the main light and every additional light. Indirect lighting combines baked GI or light probes for diffuse with URP's reflection probes for specular, weighted by an analytic environment BRDF fit, so the indirect term needs no lookup texture. The shared BRDF terms live in `Rendering/ShaderLibrary/PBR.hlsl`.
 
 Materials take albedo, a normal map, and a packed ORM texture (R = ambient occlusion, G = roughness, B = metallic). The shader also supports world-space triplanar UVs, so architecture can be textured without hand-authored UVs; parallax occlusion mapping from a height map; and emissive maps that feed HDR bloom.
-
-## Depth and normal outlines
-
-A screen-space outline renderer feature detects edges from both the depth and normal buffers, with separate thresholds for silhouettes and interior creases. Outlines can be lit by the scene rather than drawn as a flat color, and they pick up a shadow tint in unlit areas. Artists get per-object control through an outline control mask. Each object can be assigned an ID and its own depth and normal weights and threshold bias, so a busy mesh can be toned down while a hero object keeps a crisp silhouette.
-
-## Water
-
-Water is the most developed system in the library. The surface is a tiled, tessellated grid mesh with animated vertex waves, and depth-based coloring that blends from shallow to deep tones. Refraction distorts the scene beneath the surface and fades out near edges and with depth to avoid artifacts at the shoreline. Animated underwater caustics are projected onto submerged geometry, with controls for warp, sharpness, wavelength, and how quickly they fade with depth.
-
-Reflections come from a dedicated planar reflection camera. It uses an oblique clip plane at an automatically detected water level and renders through a separate lightweight renderer, so reflections don't inherit post-processing. Reflections fade and blur with distance and fall back to a sky color far from the camera. Shoreline and intersection foam is driven by foam caster and mask components, with noise-broken edges. The surface also adds sun specular, Fresnel, and animated sparkles. A small floater component lets props drift around a patch of water and bob on the swell.
-
-## Optional low-resolution presentation
-
-Two features from Saga's earlier pixel-art direction remain and can be switched on or off through `SagaDisplaySettings`. The pixel camera renders the world at a low internal resolution and upscales it to the display at a whole-number scale, snapping the camera to the internal pixel grid so geometry doesn't crawl as it moves. The quantize pass posterizes the final image to a fixed number of color levels, with optional ordered dithering.

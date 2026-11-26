@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e1b33542e3c49e5a8fe0c8883158b56, type: 3}
+  m_Name: LoadingScreenSettings
+  m_EditorClassIdentifier: Saga.UI.Menus::Saga.UI.LoadingScreenSettings
+  panelSettings: {fileID: 11400000, guid: e567671388422454ba900d505a666b73, type: 2}
+  template: {fileID: 9197481963319205126, guid: 5d217a761b8dfd34baa48887547da8cb, type: 3}
+  tips: {fileID: 11400000, guid: 9694a3d1fcb2ca0468b35df8d255159e, type: 2}
+  fadeDuration: 0.3
+  spinDegreesPerSecond: 360
+  promptPulseSpeed: 3

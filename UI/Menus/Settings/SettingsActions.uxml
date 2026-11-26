@@ -1,7 +1,19 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:saga="Saga.UI">
-    <ui:VisualElement class="menu__actions">
-        <saga:MenuButton name="reset" text="Reset" />
-        <saga:MenuButton name="confirm" text="Confirm" />
-        <saga:MenuButton name="back" text="Back" />
-    </ui:VisualElement>
+    <saga:MenuActions>
+        <saga:MenuAction name="reset" action="UI/Reset">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="LabelText" table="SagaUI" entry="common.reset" />
+            </Bindings>
+        </saga:MenuAction>
+        <saga:MenuAction name="confirm" action="UI/Confirm">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="LabelText" table="SagaUI" entry="common.confirm" />
+            </Bindings>
+        </saga:MenuAction>
+        <saga:MenuAction name="back" cue="Back" action="UI/Cancel" input-triggers="false">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="LabelText" table="SagaUI" entry="common.back" />
+            </Bindings>
+        </saga:MenuAction>
+    </saga:MenuActions>
 </ui:UXML>

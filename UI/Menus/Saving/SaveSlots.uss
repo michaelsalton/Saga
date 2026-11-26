@@ -1,0 +1,49 @@
+.save-slots {
+    flex-shrink: 1;
+}
+
+.save-slot {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: var(--space-1);
+}
+
+.save-slot__thumbnail {
+    width: 192px;
+    height: 108px;
+    flex-shrink: 0;
+    margin-right: var(--space-2);
+    background-color: var(--color-surface);
+}
+
+.save-slot__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.save-slot__name {
+    font-size: var(--font-size-body);
+    color: var(--color-text-dim);
+    -unity-text-align: middle-left;
+}
+
+.save-slot__detail {
+    font-size: 18px;
+    color: var(--color-text-dim);
+    -unity-text-align: middle-left;
+    white-space: normal;
+}
+
+.save-slot:focus .save-slot__name,
+.pointer-mode .save-slot:hover .save-slot__name {
+    color: var(--color-text);
+}
+
+.pointer-mode .save-slot:focus .save-slot__name {
+    color: var(--color-text-dim);
+}
+
+.save-slot:disabled .save-slot__name,
+.save-slot:disabled .save-slot__detail {
+    color: var(--color-text-disabled);
+}

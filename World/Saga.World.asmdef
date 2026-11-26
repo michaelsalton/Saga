@@ -3,7 +3,10 @@
     "rootNamespace": "Saga.World",
     "references": [
         "Unity.Splines",
-        "Unity.Mathematics"
+        "Unity.Mathematics",
+        "Saga.Rendering",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

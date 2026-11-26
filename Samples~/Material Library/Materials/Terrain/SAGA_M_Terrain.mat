@@ -1,0 +1,366 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-7046643794923880367
+MonoBehaviour:
+  m_ObjectHideFlags: 11
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0353a89b1f911e48b9e16bdc9f2e058, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Editor::UnityEditor.Rendering.Universal.AssetVersion
+  version: 10
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: SAGA_M_Terrain
+  m_Shader: {fileID: 4800000, guid: 88e6be8ab3ee0ed4faaad0a0aa811f2d, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses:
+  - MOTIONVECTORS
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer0BaseMap:
+        m_Texture: {fileID: 2800000, guid: e90c39afce8a05a46902bc79c13f82e3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer0HeightMap:
+        m_Texture: {fileID: 2800000, guid: 09dde72715c41744180778a01e1f34f4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer0MacroMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer0NormalMap:
+        m_Texture: {fileID: 2800000, guid: 37fbf928cde460d48b89703f988a437c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer0ORMMap:
+        m_Texture: {fileID: 2800000, guid: d55850a1dfcb36949b4897feed1d07f1, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer1BaseMap:
+        m_Texture: {fileID: 2800000, guid: 43f0e5899af1c9844a054550280d1b2d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer1HeightMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer1MacroMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer1NormalMap:
+        m_Texture: {fileID: 2800000, guid: 937b0511f71b8a14dad489603dd70636, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer1ORMMap:
+        m_Texture: {fileID: 2800000, guid: bf56a7e21150fe44e8d0315470c962dc, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer2BaseMap:
+        m_Texture: {fileID: 2800000, guid: 75304424447b21448a8598c393fe383d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer2HeightMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer2MacroMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer2NormalMap:
+        m_Texture: {fileID: 2800000, guid: 561e9ca63b14f694782ba74dc84bc5b0, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer2ORMMap:
+        m_Texture: {fileID: 2800000, guid: bf2c3f9396d990d469f454ff8c780827, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer3BaseMap:
+        m_Texture: {fileID: 2800000, guid: 386b359d5ab7e31488676375815f8133, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer3HeightMap:
+        m_Texture: {fileID: 2800000, guid: 4c3590bad878daa4d9a485b342c2bd99, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer3MacroMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer3NormalMap:
+        m_Texture: {fileID: 2800000, guid: c81e2bb86cb3358428f60968efec4991, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer3ORMMap:
+        m_Texture: {fileID: 2800000, guid: f91334e3b5bfafc49b55fbe76960b5fd, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ORMMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _TerrainHeightmap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EdgeNoise: 1.19
+    - _EdgeNoiseScale: 3.9
+    - _EnergyBalance: 1
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _HeightBlendDepth: 0.01
+    - _HeightBlendStrength: 1
+    - _Layer0HeightBlendDepth: 0.5
+    - _Layer0HeightBlendStrength: 1
+    - _Layer0HexBlendSharpness: 7
+    - _Layer0HexFeatureBias: 0.6
+    - _Layer0HexTiling: 0
+    - _Layer0MacroStrength: 0
+    - _Layer0MacroTiling: 0.05
+    - _Layer0Metallic: 0
+    - _Layer0MetresPerTile: 4
+    - _Layer0NormalScale: 1
+    - _Layer0OcclusionStrength: 1
+    - _Layer0POM: 0
+    - _Layer0POMDepth: 0.05
+    - _Layer0POMMax: 1
+    - _Layer0POMMin: 0
+    - _Layer0POMMinSteps: 4
+    - _Layer0POMShadow: 0
+    - _Layer0POMShadowHardness: 25
+    - _Layer0POMSteps: 16
+    - _Layer0Roughness: 0.95
+    - _Layer1EdgeNoise: 1
+    - _Layer1EdgeNoiseScale: 2
+    - _Layer1HeightBlendDepth: 0.368
+    - _Layer1HeightBlendStrength: 1
+    - _Layer1HeightFade: 2.93
+    - _Layer1HeightMax: 11.2
+    - _Layer1HeightMin: 1
+    - _Layer1HeightNoise: 0.13
+    - _Layer1HexBlendSharpness: 7
+    - _Layer1HexFeatureBias: 0.6
+    - _Layer1HexTiling: 0
+    - _Layer1MacroStrength: 0
+    - _Layer1MacroTiling: 0.05
+    - _Layer1Metallic: 0
+    - _Layer1MetresPerTile: 4
+    - _Layer1NormalScale: 1
+    - _Layer1OcclusionStrength: 1
+    - _Layer1POM: 0
+    - _Layer1POMDepth: 0.05
+    - _Layer1POMMax: 1
+    - _Layer1POMMin: 0
+    - _Layer1POMMinSteps: 4
+    - _Layer1POMShadow: 0
+    - _Layer1POMShadowHardness: 25
+    - _Layer1POMSteps: 16
+    - _Layer1Roughness: 0.95
+    - _Layer1SlopeFade: 2.46
+    - _Layer1SlopeMax: 30
+    - _Layer1SlopeMin: 0
+    - _Layer1SlopeNoise: 3.91
+    - _Layer1StartHeight: 11.3
+    - _Layer1Strength: 1
+    - _Layer1TransitionWidth: 20
+    - _Layer2EdgeNoise: 1
+    - _Layer2EdgeNoiseScale: 2
+    - _Layer2HeightBlendDepth: 0.068
+    - _Layer2HeightBlendStrength: 1
+    - _Layer2HeightFade: 1.92
+    - _Layer2HeightMax: 47.1
+    - _Layer2HeightMin: 12.5
+    - _Layer2HeightNoise: 1.24
+    - _Layer2HexBlendSharpness: 7
+    - _Layer2HexFeatureBias: 0.6
+    - _Layer2HexTiling: 0
+    - _Layer2MacroStrength: 0
+    - _Layer2MacroTiling: 0.05
+    - _Layer2Metallic: 0
+    - _Layer2MetresPerTile: 4
+    - _Layer2NormalScale: 1
+    - _Layer2OcclusionStrength: 1
+    - _Layer2POM: 0
+    - _Layer2POMDepth: 0.05
+    - _Layer2POMMax: 1
+    - _Layer2POMMin: 0
+    - _Layer2POMMinSteps: 4
+    - _Layer2POMShadow: 0
+    - _Layer2POMShadowHardness: 25
+    - _Layer2POMSteps: 16
+    - _Layer2Roughness: 0.95
+    - _Layer2SlopeFade: 5
+    - _Layer2SlopeMax: 90
+    - _Layer2SlopeMin: 0
+    - _Layer2SlopeNoise: 6
+    - _Layer2StartHeight: 20.7
+    - _Layer2Strength: 1
+    - _Layer2TransitionWidth: 14.5
+    - _Layer3EdgeNoise: 0
+    - _Layer3EdgeNoiseScale: 22.5
+    - _Layer3HeightBlendDepth: 0.01
+    - _Layer3HeightBlendStrength: 1
+    - _Layer3HeightFade: 3.45
+    - _Layer3HeightMax: 150
+    - _Layer3HeightMin: 21.7
+    - _Layer3HeightNoise: 2.35
+    - _Layer3HexBlendSharpness: 7
+    - _Layer3HexFeatureBias: 0.6
+    - _Layer3HexTiling: 0
+    - _Layer3MacroStrength: 0
+    - _Layer3MacroTiling: 0.05
+    - _Layer3Metallic: 0
+    - _Layer3MetresPerTile: 4
+    - _Layer3NormalScale: 1
+    - _Layer3OcclusionStrength: 1
+    - _Layer3POM: 0
+    - _Layer3POMDepth: 0.05
+    - _Layer3POMMax: 1
+    - _Layer3POMMin: 0
+    - _Layer3POMMinSteps: 4
+    - _Layer3POMShadow: 0
+    - _Layer3POMShadowHardness: 25
+    - _Layer3POMSteps: 16
+    - _Layer3Roughness: 0.95
+    - _Layer3SlopeFade: 7.04
+    - _Layer3SlopeMax: 90
+    - _Layer3SlopeMin: 0
+    - _Layer3SlopeNoise: 0
+    - _Layer3StartHeight: 23.7
+    - _Layer3Strength: 1
+    - _Layer3TransitionWidth: 8.01
+    - _LayerCount: 4
+    - _Metallic: 0
+    - _MultiScatter: 1
+    - _OcclusionStrength: 1
+    - _POMFadeEnd: 1
+    - _POMFadeStart: 200
+    - _POMMinSteps: 64
+    - _POMSteps: 64
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _Roughness: 1
+    - _RuleNoiseScale: 2.8
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
+    - _Smoothness: 0.5
+    - _SmoothnessTextureChannel: 0
+    - _SpecularAA: 1
+    - _SpecularHighlights: 1
+    - _SpecularOcclusion: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _TransitionWidth: 12
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _Layer0BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _Layer1BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _Layer2BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _Layer3BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+    - _TerrainBounds: {r: -500, g: -500, b: 1000, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

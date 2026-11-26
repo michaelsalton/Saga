@@ -1,0 +1,226 @@
+// one diffuse ray per pixel, Hi-Z marched against the depth pyramid, then shaded from last frame's colour pyramid (HDRP's ScreenSpaceGlobalIllumination.compute)
+#pragma only_renderers d3d11 vulkan metal
+
+#pragma kernel Trace
+#pragma kernel Reproject
+
+#include "Packages/com.saltbox.saga/Rendering/Lighting/ScreenSpaceGI/SagaSSGICommon.hlsl"
+
+// HDRP clamps the HSV value of each ray's radiance to this, after exposure; Saga has no exposure so it applies to raw radiance
+#define SSGI_CLAMP_VALUE 7.0
+// nudge off a cell edge so the lookup lands in the cell the ray is entering
+#define RAY_TRACE_EPS 0.00024414
+// device-depth difference past which last frame's pixel is a different surface
+#define DEPTH_DIFFERENCE_THRESHOLD 0.1
+#define MAX_PYRAMID_MIP 6
+// no screen is 65535 pixels wide, so this marks a miss
+#define HIT_POINT_MISS 0xFFFF
+
+Texture2D<float> _SagaDepthPyramid;
+// xy is where each mip starts in the atlas
+float4 _SagaDepthPyramidMipOffsets[MAX_PYRAMID_MIP + 1];
+Texture2D<float4> _SagaNormals;
+
+int _SagaRaySteps;
+float _SagaThicknessScale;
+float _SagaThicknessBias;
+int _SagaFrameIndex;
+
+// integer pixel coordinates: HDRP stores half-float UVs, whose 2^-11 step near 1.0 is coarser than a pixel past 2048 wide
+RWTexture2D<uint2> _SagaHitPointsRW;
+
+float LoadPyramidDepth(int2 coord, int mipLevel)
+{
+    return _SagaDepthPyramid[(int2)_SagaDepthPyramidMipOffsets[mipLevel].xy + coord];
+}
+
+// marches in screen space (pixels in xy, device depth in z), where device depth is linear along the ray, so each step is one ray/box test
+bool RayMarch(float3 positionWS, float3 sampleDirection, float2 positionSS, float deviceDepth, bool killRay, out float3 rayPosition)
+{
+    rayPosition = float3(-1.0, -1.0, -1.0);
+    bool status = false;
+
+    float3 rayOrigin = float3(positionSS + 0.5, deviceDepth);
+
+    // a point one metre along the ray, projected, gives the screen-space direction
+    float3 reflectedPositionWS = positionWS + sampleDirection;
+    float3 reflectedPositionNDC = ComputeNormalizedDeviceCoordinatesWithZ(reflectedPositionWS, _SagaViewProjection);
+    float3 reflectedPositionSS = float3(reflectedPositionNDC.xy * _SagaScreenSize.xy, reflectedPositionNDC.z);
+    float3 rayDirection = reflectedPositionSS - rayOrigin;
+    float3 inverseRayDirection = rcp(rayDirection);
+    // which wall of a cell the ray exits through: the far one along each axis it moves in
+    int2 rayStep = int2(inverseRayDirection.x >= 0 ? 1 : 0, inverseRayDirection.y >= 0 ? 1 : 0);
+    float3 raySign = float3(inverseRayDirection.x >= 0 ? 1 : -1, inverseRayDirection.y >= 0 ? 1 : -1, inverseRayDirection.z >= 0 ? 1 : -1);
+    // reversed Z: depth grows toward the camera
+    bool rayTowardsEye = inverseRayDirection.z >= 0;
+
+    // the one-metre point fell behind the camera, so the projection is meaningless
+    killRay = killRay || (reflectedPositionSS.z <= 0);
+
+    if (!killRay)
+    {
+        float maxRayDistance;
+        {
+            // half a texel inside the screen edge so the last lookup is still a valid texel
+            const float halfTexel = 0.5;
+            float3 bounds;
+            bounds.x = (inverseRayDirection.x >= 0) ? _SagaScreenSize.x - halfTexel : halfTexel;
+            bounds.y = (inverseRayDirection.y >= 0) ? _SagaScreenSize.y - halfTexel : halfTexel;
+            // HDRP SSGI never treats the sky as a hit, so the ray stops just short of the far plane (2^-22)
+            float maxDepth = 0.00000024;
+            bounds.z = (inverseRayDirection.z >= 0) ? 1 : maxDepth;
+            float3 distances = bounds * inverseRayDirection - (rayOrigin * inverseRayDirection);
+            maxRayDistance = Min3(distances.x, distances.y, distances.z);
+        }
+
+        float rayDistance;
+        {
+            // start at the edge of the origin pixel so the surface the ray left can't be its first hit
+            float2 distances = abs(0.5 * inverseRayDirection.xy);
+            rayDistance = min(distances.x, distances.y);
+        }
+
+        int mipLevel = 0;
+        int iterationCount = 0;
+        bool hit = false;
+        bool miss = false;
+        // set before entering a cell: the ray was already under the mip-0 surface last step
+        bool belowMip0 = false;
+
+        while (!(hit || miss) && (rayDistance <= maxRayDistance) && (iterationCount < _SagaRaySteps))
+        {
+            rayPosition = rayOrigin + rayDistance * rayDirection;
+
+            // a position exactly on a cell edge would look up the cell behind the ray; push it into the one ahead
+            float2 signedEdgeDistance = round(rayPosition.xy) - rayPosition.xy;
+            float2 clampedEdgeDistance = clamp(raySign.xy * signedEdgeDistance + RAY_TRACE_EPS, 0, RAY_TRACE_EPS);
+            rayPosition.xy += raySign.xy * clampedEdgeDistance;
+
+            int2 mipCoord = (int2)rayPosition.xy >> mipLevel;
+
+            // the cell is a box: two walls ahead of the ray, a floor at the stored depth and a base one thickness behind it
+            float4 cellBounds;
+            cellBounds.z = LoadPyramidDepth(mipCoord, mipLevel);
+            cellBounds.xy = (mipCoord + rayStep) << mipLevel;
+            // base = DeviceDepth((1 + thickness) * LinearDepth(floor)), which reduces to a scale and bias on device depth
+            cellBounds.w = cellBounds.z * _SagaThicknessScale + _SagaThicknessBias;
+
+            float4 distances = cellBounds * inverseRayDirection.xyzz - (rayOrigin.xyzz * inverseRayDirection.xyzz);
+            float distanceToWall = min(distances.x, distances.y);
+            float distanceToFloor = distances.z;
+
+            bool belowFloor = rayPosition.z < cellBounds.z;
+            bool aboveBase = rayPosition.z >= cellBounds.w;
+            bool insideFloor = belowFloor && aboveBase;
+            // the ray reaches the stored surface before it leaves the cell
+            bool hitFloor = (rayDistance <= distanceToFloor) && (distanceToFloor <= distanceToWall);
+
+            // order matters: each test reads the state from the previous iteration before it is overwritten
+            miss = belowMip0 && insideFloor;
+            hit = (mipLevel == 0) && (hitFloor || insideFloor);
+            belowMip0 = (mipLevel == 0) && belowFloor;
+
+            // jump to the floor if it's ahead; stay put if a coarse cell says we're under it (refine first); otherwise cross the wall
+            rayDistance = hitFloor ? distanceToFloor : (((mipLevel != 0) && belowFloor) ? rayDistance : distanceToWall);
+            rayPosition.z = cellBounds.z;
+
+            // coarser when the cell was empty, finer near a surface; rays toward the camera can't skip because the pyramid only stores nearest depth
+            mipLevel += (hitFloor || belowFloor || rayTowardsEye) ? -1 : 1;
+            mipLevel = clamp(mipLevel, 0, MAX_PYRAMID_MIP);
+
+            iterationCount++;
+        }
+
+        // a hit on the cleared far plane is the sky
+        miss = miss || (rayPosition.z == 0);
+        status = hit && !miss;
+    }
+    return status;
+}
+
+[numthreads(8, 8, 1)]
+void Trace(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    uint2 pixel = dispatchThreadId.xy;
+    if (any(pixel >= (uint2)_SagaScreenSize.xy)) return;
+
+    float deviceDepth = LoadPyramidDepth(pixel, 0);
+
+    _SagaHitPointsRW[pixel] = uint2(HIT_POINT_MISS, HIT_POINT_MISS);
+
+    float3 normalWS = DecodeSagaNormal(_SagaNormals[pixel]);
+
+    // dimensions 0 and 1 of the per-pixel sequence are independent, unlike two offsets of one noise function
+    float2 noise;
+    noise.x = SagaBlueNoiseSample(pixel, _SagaFrameIndex, 0);
+    noise.y = SagaBlueNoiseSample(pixel, _SagaFrameIndex, 1);
+    float3 sampleDirection = SampleHemisphereCosine(noise.x, noise.y, normalWS);
+
+    bool killRay = deviceDepth == UNITY_RAW_FAR_CLIP_VALUE;
+    float3 positionWS = SagaPositionFromPixel(pixel, deviceDepth);
+    float3 viewWS = SagaViewDirection(positionWS);
+
+    // pull the start toward the camera, more on surfaces seen edge-on where depth steps between texels are largest
+    float3 cameraPosition = _SagaCameraPosition.xyz;
+    positionWS = cameraPosition + (positionWS - cameraPosition) * (1 - 0.001 * rcp(max(dot(normalWS, viewWS), FLT_EPS)));
+    deviceDepth = ComputeNormalizedDeviceCoordinatesWithZ(positionWS, _SagaViewProjection).z;
+
+    float3 rayPosition;
+    bool hit = RayMarch(positionWS, sampleDirection, pixel, deviceDepth, killRay, rayPosition);
+
+    if (hit)
+    {
+        // the hit texel; the march stops one step early so this is the surface, not past it
+        _SagaHitPointsRW[pixel] = (uint2)floor(rayPosition.xy);
+    }
+}
+
+Texture2D<uint2> _SagaHitPoints;
+// URP's motion vectors: current UV minus previous UV
+Texture2D<float2> _SagaMotionVectors;
+Texture2D<float> _SagaHistoryDepth;
+// half-res Gaussian mip of last frame's lit opaques
+Texture2D<float4> _SagaColorPyramid;
+int _SagaColorPyramidValid;
+
+RWTexture2D<float4> _SagaIndirectDiffuseRW;
+
+[numthreads(8, 8, 1)]
+void Reproject(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    uint2 pixel = dispatchThreadId.xy;
+    if (any(pixel >= (uint2)_SagaScreenSize.xy)) return;
+
+    uint2 hitPixel = _SagaHitPoints[pixel];
+    bool invalid = hitPixel.x == HIT_POINT_MISS || _SagaColorPyramidValid == 0;
+    // centre of the hit texel in UV, as HDRP stored it
+    float2 hitPositionNDC = (hitPixel + 0.5) * _SagaScreenSize.zw;
+    float hitPointDepth = LoadPyramidDepth(int2(hitPixel), 0);
+
+    // the hit point's own motion, so a moving object is looked up where it was last frame
+    float2 motionVector = _SagaMotionVectors.SampleLevel(sampler_LinearClamp, hitPositionNDC, 0);
+    float2 previousUV = hitPositionNDC - motionVector;
+
+    if (any(previousUV < 0.0) || any(previousUV > 1.0))
+        invalid = true;
+
+    // something else covered that spot last frame, so the colour there belongs to another surface
+    float hitPointHistoryDepth = _SagaHistoryDepth[int2(previousUV * _SagaScreenSize.xy)];
+    if (abs(hitPointHistoryDepth - hitPointDepth) > DEPTH_DIFFERENCE_THRESHOLD)
+        invalid = true;
+
+    float3 color = 0.0;
+    if (!invalid)
+        color = _SagaColorPyramid.SampleLevel(sampler_LinearClamp, previousUV, 0).rgb;
+
+    if (AnyIsNaN(color))
+        color = 0.0;
+
+    // clamping V in HSV caps brightness without shifting hue, so a firefly keeps its colour
+    color = RgbToHsv(color);
+    color.z = clamp(color.z, 0.0, SSGI_CLAMP_VALUE);
+    color = HsvToRgb(color);
+
+    // HDRP fills misses with probes here; Saga keeps the hit share in alpha and lets the forward pass blend its own probe sample
+    _SagaIndirectDiffuseRW[pixel] = float4(color, invalid ? 0.0 : 1.0);
+}

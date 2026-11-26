@@ -2,7 +2,10 @@
     "name": "Saga.UI",
     "rootNamespace": "Saga.UI",
     "references": [
-        "Unity.InputSystem"
+        "Saga.Audio",
+        "Unity.InputSystem",
+        "Unity.Localization",
+        "Unity.ResourceManager"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

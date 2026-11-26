@@ -1,3 +1,4 @@
+using Unity.Properties;
 using UnityEngine.UIElements;
 
 namespace Saga.UI
@@ -7,9 +8,22 @@ namespace Saga.UI
     {
         public const string UssClassName = "menu-tab";
 
-        // the header text; read when MenuTabs builds its header row
-        [UxmlAttribute]
-        public string Label { get; set; }
+        string label;
+
+        // the button MenuTabs made for this tab; null until the tabs attach to a panel
+        internal Button Header { get; set; }
+
+        // the header text; a localized binding writes it after the header exists, so the header is updated here too
+        [UxmlAttribute, CreateProperty]
+        public string Label
+        {
+            get => label;
+            set
+            {
+                label = value;
+                if (Header != null) Header.text = value;
+            }
+        }
 
         public MenuTab() => AddToClassList(UssClassName);
     }

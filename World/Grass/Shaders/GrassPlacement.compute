@@ -1,0 +1,216 @@
+// phase 2 of the grass brief: one thread per cell of a camera-snapped window, appending the clumps that land on the terrain
+#pragma only_renderers d3d11 vulkan metal
+#pragma kernel Place
+
+#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+// the terrain shader's own band coverage, so grass grows exactly where each layer is drawn
+#include "Packages/com.saltbox.saga/World/Terrain/Shaders/TerrainBands.hlsl"
+
+// matches SagaGrass.GrassInstance and SagaGrassInstance in GrassInput.hlsl field for field
+struct SagaGrassInstance
+{
+    float3 position;
+    float yaw;
+    float scale;
+    float2 terrainGradient;
+};
+
+AppendStructuredBuffer<SagaGrassInstance> _GrassInstancesAppend;
+
+Texture2D<float> _GrassHeightmap;
+// named after the texture, so it inherits the heightmap's bilinear clamp settings
+SamplerState sampler_GrassHeightmap;
+// (1/width, 1/height, width, height); compute gets no automatic _TexelSize, so C# sets it
+float4 _GrassHeightmapTexelSize;
+// (minX, minZ, size, originY), as SagaTerrain.TryGetSurfaceHeightmap returns it
+float4 _GrassTerrainBounds;
+
+// world cell coordinates of the window's min corner
+int2 _GrassWindowOrigin;
+uint _GrassWindowCells;
+float _GrassCellSize;
+float _GrassDensity;
+float2 _GrassScaleRange;
+uint _GrassSeed;
+
+float2 _GrassCameraXZ;
+// metres from the camera where grass ends, and where it starts shrinking toward that
+float _GrassRadius;
+float _GrassFadeStart;
+
+// (inward normal, offset) per plane: dot(plane.xyz, point) + plane.w is the signed distance, positive inside
+float4 _GrassFrustumPlanes[6];
+// along the sun's rays, as far as the tallest clump's shadow can land
+float3 _GrassShadowReach;
+// metres from the root to the clump's farthest vertex at scale 1, plus one clump height C# adds for the camera lean, which can carry an outer vertex past its rest distance
+float _GrassClumpRadius;
+
+// the terrain material's band settings, one component per layer; x (layer 0) is unused, since layer 0 owns no boundary
+float4 _GrassBandStartHeight;
+float4 _GrassBandTransitionWidth;
+float4 _GrassBandEdgeNoise;
+float4 _GrassBandEdgeNoiseScale;
+uint _GrassLayerCount;
+// how much grass each terrain layer grows, x = layer 0
+float4 _GrassLayerDensity;
+
+float LayerDensity(float worldHeight, float2 positionXZ)
+{
+    float coverage1 = _GrassLayerCount > 1 ? SagaTerrainCoverage(worldHeight, positionXZ, _GrassBandStartHeight.y, _GrassBandTransitionWidth.y, _GrassBandEdgeNoise.y, _GrassBandEdgeNoiseScale.y, SAGA_TERRAIN_SEED_1) : 0.0;
+    float coverage2 = _GrassLayerCount > 2 ? SagaTerrainCoverage(worldHeight, positionXZ, _GrassBandStartHeight.z, _GrassBandTransitionWidth.z, _GrassBandEdgeNoise.z, _GrassBandEdgeNoiseScale.z, SAGA_TERRAIN_SEED_2) : 0.0;
+    float coverage3 = _GrassLayerCount > 3 ? SagaTerrainCoverage(worldHeight, positionXZ, _GrassBandStartHeight.w, _GrassBandTransitionWidth.w, _GrassBandEdgeNoise.w, _GrassBandEdgeNoiseScale.w, SAGA_TERRAIN_SEED_3) : 0.0;
+
+    // the terrain shader's stacking: each layer covers everything below it, so the shares sum to 1
+    float4 weights = float4(
+        (1.0 - coverage1) * (1.0 - coverage2) * (1.0 - coverage3),
+        coverage1 * (1.0 - coverage2) * (1.0 - coverage3),
+        coverage2 * (1.0 - coverage3),
+        coverage3);
+    return dot(weights, _GrassLayerDensity);
+}
+
+// cosines of the slope angles where grass starts thinning and where it's gone; the cosine falls as the slope steepens
+float _GrassSlopeCosFull;
+float _GrassSlopeCosBare;
+
+// rise over run in x and z; the grass shader rebuilds the terrain's normal from it, so far clumps light like the ground
+float2 HeightGradient(float2 heightmapUV)
+{
+    float2 texel = _GrassHeightmapTexelSize.xy;
+    float left = _GrassHeightmap.SampleLevel(sampler_GrassHeightmap, heightmapUV - float2(texel.x, 0.0), 0);
+    float right = _GrassHeightmap.SampleLevel(sampler_GrassHeightmap, heightmapUV + float2(texel.x, 0.0), 0);
+    float down = _GrassHeightmap.SampleLevel(sampler_GrassHeightmap, heightmapUV - float2(0.0, texel.y), 0);
+    float up = _GrassHeightmap.SampleLevel(sampler_GrassHeightmap, heightmapUV + float2(0.0, texel.y), 0);
+
+    // metres between neighbouring height samples: the heightmap's first and last texels sit on the terrain's edges
+    float spacing = _GrassTerrainBounds.z / (_GrassHeightmapTexelSize.z - 1.0);
+    // central differences, the same rise-over-run the terrain's shading normals use
+    return float2(right - left, up - down) / (2.0 * spacing);
+}
+
+float SlopeDensity(float2 gradient)
+{
+    // y of the normalised surface normal (-gx, 1, -gz): 1 on flat ground, 0 on a wall
+    float cosSlope = rsqrt(1.0 + dot(gradient, gradient));
+    return smoothstep(_GrassSlopeCosBare, _GrassSlopeCosFull, cosSlope);
+}
+
+// world Y of the water surface; C# sends a huge negative value when there's no water, so nothing counts as submerged
+float _GrassWaterHeight;
+// (shore width, beach height, underwater density, min scale): one float4 per water kind, so each fits one constant-buffer slot
+float4 _GrassOceanShore;
+float4 _GrassPondShore;
+
+// must match SagaGrass.MaxPonds
+#define SAGA_GRASS_MAX_PONDS 8
+// (minX, minZ, maxX, maxZ) of each pond's renderer bounds
+float4 _GrassPondBounds[SAGA_GRASS_MAX_PONDS];
+// x = surface height; float4 because a constant buffer gives every array element its own 16-byte slot, so a plain float array would interleave with padding
+float4 _GrassPondHeights[SAGA_GRASS_MAX_PONDS];
+uint _GrassPondCount;
+
+// x = density multiplier, y = scale multiplier
+float2 ShoreEffect(float worldHeight, float waterHeight, float4 settings)
+{
+    // measured from the grass line, so positive anywhere below it, sand included
+    float depth = waterHeight + settings.y - worldHeight;
+    // 1 on full grass, 0 once past the ramp; smoothstep divides by the gap between its edges, so a zero width would give NaN
+    float shore = 1.0 - smoothstep(0.0, max(settings.x, 1e-3), depth);
+    return float2(lerp(settings.z, 1.0, shore), lerp(settings.w, 1.0, shore));
+}
+
+float2 WaterEffect(float worldHeight, float2 positionXZ)
+{
+    float2 effect = ShoreEffect(worldHeight, _GrassWaterHeight, _GrassOceanShore);
+    for (uint i = 0; i < _GrassPondCount; i++)
+    {
+        float4 bounds = _GrassPondBounds[i];
+        // a min of smooth ramps stays continuous, so the strongest thinning wins without a seam where two surfaces meet
+        if (all(positionXZ >= bounds.xy) && all(positionXZ <= bounds.zw))
+            effect = min(effect, ShoreEffect(worldHeight, _GrassPondHeights[i].x, _GrassPondShore));
+    }
+    return effect;
+}
+
+// the sphere swept along the shadow: outside a plane only if both the clump and its shadow's far end are
+bool InView(float3 root, float radius)
+{
+    for (int i = 0; i < 6; i++)
+    {
+        float4 plane = _GrassFrustumPlanes[i];
+        float signedDistance = dot(plane.xyz, root) + plane.w;
+        float shadowGain = max(0.0, dot(plane.xyz, _GrassShadowReach));
+        if (signedDistance + shadowGain < -radius)
+            return false;
+    }
+    return true;
+}
+
+// Jarzynski & Olano 2020, JCGT: every output bit depends on every input bit
+uint3 Pcg3d(uint3 value)
+{
+    value = value * 1664525u + 1013904223u;
+    value.x += value.y * value.z;
+    value.y += value.z * value.x;
+    value.z += value.x * value.y;
+    value ^= value >> 16u;
+    value.x += value.y * value.z;
+    value.y += value.z * value.x;
+    value.z += value.x * value.y;
+    return value;
+}
+
+// the low 16 bits fit a float's 24-bit mantissa exactly, so the result never rounds up to 1
+float Unit16(uint bits)
+{
+    return (bits & 0xFFFFu) * (1.0 / 65536.0);
+}
+
+[numthreads(8, 8, 1)]
+void Place(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    // the dispatch rounds up to whole groups, so the last groups overhang the window
+    if (any(dispatchThreadId.xy >= _GrassWindowCells))
+        return;
+
+    int2 cell = _GrassWindowOrigin + int2(dispatchThreadId.xy);
+    // asuint keeps negative cells distinct, so grass west of x = 0 doesn't mirror grass east of it
+    uint3 hash = Pcg3d(uint3(asuint(cell), _GrassSeed));
+
+    float2 jitter = float2(Unit16(hash.x), Unit16(hash.x >> 16u));
+    float2 positionXZ = (float2(cell) + jitter) * _GrassCellSize;
+
+    float distanceToCamera = distance(positionXZ, _GrassCameraXZ);
+    // a circle, not the square window: the square's corners reach 41% farther than its sides
+    if (distanceToCamera >= _GrassRadius)
+        return;
+    // shrink over the last stretch so the edge settles into the ground instead of ending on a line
+    float fade = saturate((_GrassRadius - distanceToCamera) / max(_GrassRadius - _GrassFadeStart, 1e-3));
+
+    float2 terrainUV = (positionXZ - _GrassTerrainBounds.xy) / _GrassTerrainBounds.z;
+    if (any(terrainUV < 0.0) || any(terrainUV > 1.0))
+        return;
+
+    // texel 0 is the terrain's edge and texel N-1 the far edge, so uv is pulled in half a texel to land on texel centres
+    float2 heightmapUV = (terrainUV * (_GrassHeightmapTexelSize.zw - 1.0) + 0.5) * _GrassHeightmapTexelSize.xy;
+    float height = _GrassHeightmap.SampleLevel(sampler_GrassHeightmap, heightmapUV, 0) + _GrassTerrainBounds.w;
+
+    float2 water = WaterEffect(height, positionXZ);
+    // clumps shrink toward the beach the way they do toward the window edge, so the last ones don't stand full height
+    float scale = lerp(_GrassScaleRange.x, _GrassScaleRange.y, Unit16(hash.y >> 16u)) * fade * water.y;
+    float3 root = float3(positionXZ.x, height, positionXZ.y);
+    if (!InView(root, _GrassClumpRadius * scale))
+        return;
+
+    // after the view test, which is six dot products against the bands' two dozen hashes; against the hash, not a fixed threshold, so 30% density is a random 30% of cells
+    float2 gradient = HeightGradient(heightmapUV);
+    if (Unit16(hash.z) >= _GrassDensity * LayerDensity(height, positionXZ) * SlopeDensity(gradient) * water.x)
+        return;
+
+    SagaGrassInstance instance;
+    instance.position = root;
+    instance.yaw = Unit16(hash.y) * TWO_PI;
+    instance.scale = scale;
+    instance.terrainGradient = gradient;
+    _GrassInstancesAppend.Append(instance);
+}

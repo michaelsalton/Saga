@@ -7,7 +7,12 @@
 
 .menu__panel {
     width: 640px;
+    max-height: 100%;
     padding: var(--space-2);
+}
+
+.settings-bindings {
+    flex-shrink: 1;
 }
 
 .menu__title {
@@ -63,13 +68,37 @@
     margin-left: var(--space-2);
 }
 
+.menu-action {
+    flex-direction: row;
+    align-items: center;
+}
+
 .hinted {
     flex-direction: row;
     align-items: center;
 }
 
 .control-hint {
+    flex-direction: row;
+    align-items: center;
     margin-right: var(--space-1);
+}
+
+.control-hint__glyph {
+    width: 32px;
+    height: 32px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.control-hint__keycap {
+    min-width: 32px;
+    padding: 2px var(--space-1);
+    border-width: 2px;
+    border-color: var(--color-text);
+    border-radius: 4px;
+    color: var(--color-text);
+    background-color: var(--color-scrim);
+    -unity-text-align: middle-center;
 }
 
 .menu-tabs {
@@ -218,4 +247,15 @@
 
 .settings-dropdown__option--highlighted {
     background-color: var(--color-accent);
+}
+
+.settings-binding__value {
+    flex-grow: 1;
+    font-size: var(--font-size-body);
+    color: var(--color-text);
+    -unity-text-align: middle-right;
+}
+
+.settings-binding--listening .settings-binding__value {
+    color: var(--color-accent);
 }

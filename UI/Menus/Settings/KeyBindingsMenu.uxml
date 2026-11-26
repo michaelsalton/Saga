@@ -1,0 +1,24 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:saga="Saga.UI">
+    <saga:MenuPanel>
+        <Bindings>
+            <UnityEngine.Localization.LocalizedString property="Title" table="SagaUI" entry="settings.key_bindings" />
+        </Bindings>
+        <saga:MenuButton name="keyboard-mouse" class="default-focus">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="bindings.keyboard_mouse" />
+            </Bindings>
+        </saga:MenuButton>
+        <saga:MenuButton name="gamepad">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="bindings.gamepad" />
+            </Bindings>
+        </saga:MenuButton>
+        <saga:MenuActions>
+            <saga:MenuAction name="back" cue="Back" action="UI/Cancel" input-triggers="false">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="LabelText" table="SagaUI" entry="common.back" />
+                </Bindings>
+            </saga:MenuAction>
+        </saga:MenuActions>
+    </saga:MenuPanel>
+</ui:UXML>

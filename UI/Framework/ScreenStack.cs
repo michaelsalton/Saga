@@ -36,7 +36,8 @@ namespace Saga.UI
         public void Push(UIScreen screen)
         {
             bool wasBlocking = IsBlocking;
-            Top?.Hide();
+            if (screen.IsOverlay) Top?.CoverWithOverlay();
+            else Top?.Hide();
             screens.Add(screen);
             screen.Stack = this;
             screen.NotifyOpened();
@@ -77,7 +78,12 @@ namespace Saga.UI
         {
             // the Esc press that opened a screen reaches the UI as Cancel later in the same frame
             if (Time.frameCount == lastPushFrame) return;
-            if (Top != null && !Top.HandleBack()) Pop();
+            // a screen that handles Back itself sends its own cue; the main menu swallows it and should stay silent
+            if (Top != null && !Top.HandleBack())
+            {
+                Pop();
+                UICueEvent.Send(layer, UICue.Back);
+            }
             cancelEvent.StopPropagation();
         }
 

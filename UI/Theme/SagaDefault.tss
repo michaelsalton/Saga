@@ -2,5 +2,11 @@
 @import url("/Packages/com.saltbox.saga/UI/Framework/Framework.uss");
 @import url("/Packages/com.saltbox.saga/UI/Theme/Tokens.uss");
 @import url("/Packages/com.saltbox.saga/UI/Framework/Components/Components.uss");
+@import url("/Packages/com.saltbox.saga/UI/Framework/Confirm.uss");
 @import url("/Packages/com.saltbox.saga/UI/Menus/Hud/Hud.uss");
+@import url("/Packages/com.saltbox.saga/UI/Menus/MainMenu/MainMenu.uss");
 @import url("/Packages/com.saltbox.saga/UI/Menus/GameMenu/GameMenu.uss");
+@import url("/Packages/com.saltbox.saga/UI/Menus/Credits/Credits.uss");
+@import url("/Packages/com.saltbox.saga/UI/Menus/Note/Note.uss");
+@import url("/Packages/com.saltbox.saga/UI/Menus/Loading/Loading.uss");
+@import url("/Packages/com.saltbox.saga/UI/Menus/Saving/SaveSlots.uss");

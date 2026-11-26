@@ -23,6 +23,8 @@ namespace Saga.Gameplay
         static readonly int[] AdditionalLightShadowResolutions = { 256, 256, 512, 1024 };
 
         static UniversalRenderPipelineAsset runtimeAsset;
+        // the MSAA the asset was authored with, restored when the player leaves STP
+        static int authoredMsaaSamples = 1;
         static RenderPipelineAsset originalQualityAsset;
         static RenderPipelineAsset originalDefaultAsset;
         static ScreenSpaceAmbientOcclusion ambientOcclusion;
@@ -51,6 +53,24 @@ namespace Saga.Gameplay
             pipeline.additionalLightsShadowmapResolution = AdditionalLightShadowResolutions[tier];
         }
 
+        // fraction of the output resolution the camera renders at; pixel shader cost scales with its square, so 0.75 shades about 56% of the pixels
+        public static void ApplyRenderScale(float scale)
+        {
+            var pipeline = RuntimePipelineAsset();
+            if (pipeline != null) pipeline.renderScale = Mathf.Clamp(scale, 0.5f, 1f);
+        }
+
+        // id is one of the Upscalers constants; a choice this machine can't run (a settings file from an RTX machine on an AMD one) falls back instead of rendering nothing
+        public static void ApplyUpscaler(int id)
+        {
+            var pipeline = RuntimePipelineAsset();
+            if (pipeline == null) return;
+            id = Upscalers.Resolve(id);
+            Upscalers.Select(id);
+            // a temporal upscaler is a temporal anti-aliaser, and URP only runs one with MSAA off; left on, it would be silently skipped
+            pipeline.msaaSampleCount = Upscalers.IsTemporal(id) ? 1 : authoredMsaaSamples;
+        }
+
         public static void ApplyAmbientOcclusion(bool enabled)
         {
             var feature = FindAmbientOcclusion();
@@ -70,6 +90,7 @@ namespace Saga.Gameplay
             if (GraphicsSettings.currentRenderPipeline is not UniversalRenderPipelineAsset source) return null;
 
             runtimeAsset = Object.Instantiate(source);
+            authoredMsaaSamples = source.msaaSampleCount;
             originalQualityAsset = QualitySettings.renderPipeline;
             originalDefaultAsset = GraphicsSettings.defaultRenderPipeline;
             // a quality level's asset overrides the default one, so the clone takes whichever slot is in use

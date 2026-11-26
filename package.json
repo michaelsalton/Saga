@@ -1,16 +1,29 @@
 {
   "name": "com.saltbox.saga",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "displayName": "Saga",
-  "description": "Stylized .",
-  "unity": "6000.4",
+  "description": "Game framework for URP: a custom PBR rendering library, with world-building, gameplay, and UI built on top.",
+  "unity": "7000.0",
   "author": {
     "name": "Saltbox"
   },
+  "samples": [
+    {
+      "displayName": "Demo",
+      "description": "Demo and main menu scenes, prefabs (torch, notes, pictures, grass), example credits and notes, terrain. Its scenes use the Material Library; import both.",
+      "path": "Samples~/Demo"
+    },
+    {
+      "displayName": "Material Library",
+      "description": "Saga/Standard materials with their PBR textures: ground, brick, stone, rocks, metal, foliage, sky. About 2 GB.",
+      "path": "Samples~/Material Library"
+    }
+  ],
   "dependencies": {
-    "com.unity.render-pipelines.universal": "17.4.0",
-    "com.unity.inputsystem": "1.19.0",
-    "com.unity.splines": "2.9.1",
-    "com.unity.cinemachine": "6.6.0"
+    "com.unity.render-pipelines.universal": "17.7.0",
+    "com.unity.inputsystem": "7.0.0",
+    "com.unity.splines": "2.9.2",
+    "com.unity.cinemachine": "6.7.0",
+    "com.unity.localization": "2.0.0"
   }
 }

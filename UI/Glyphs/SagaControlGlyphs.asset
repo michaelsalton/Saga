@@ -1,0 +1,184 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41dc1b5342655e247a770947413f46f3, type: 3}
+  m_Name: SagaControlGlyphs
+  m_EditorClassIdentifier: Saga.UI::Saga.UI.ControlGlyphs
+  xbox:
+  - control: buttonSouth
+    sprite: {fileID: -7956427973557797689, guid: 217acd17c25d3ea4591bb2bfef7be2e1, type: 3}
+  - control: buttonEast
+    sprite: {fileID: 643402748272714948, guid: 9558993f172a98e4ea0e608ee94c93d4, type: 3}
+  - control: buttonWest
+    sprite: {fileID: 7183707057315010591, guid: 18121e85bd3024c4884dfbf93ed91405, type: 3}
+  - control: buttonNorth
+    sprite: {fileID: -1236389414660901761, guid: 40733c1c588ece84894a1285cd1765b4, type: 3}
+  - control: leftShoulder
+    sprite: {fileID: 2267800731179639549, guid: 2629af81bc315db4d9b4b727f2b16f97, type: 3}
+  - control: rightShoulder
+    sprite: {fileID: 4249578791139060025, guid: c98710c05a1ec2847b5ae376cad79bcf, type: 3}
+  - control: leftTrigger
+    sprite: {fileID: -3997850089383228863, guid: 7909ca33531ebac408aed70e46b0fc8b, type: 3}
+  - control: rightTrigger
+    sprite: {fileID: 3336128370510153928, guid: 0f23853c72d0f6348a9a339c3d62554a, type: 3}
+  - control: start
+    sprite: {fileID: -2175723170780908905, guid: 9d5c02d6e0bd851478bd482932ed58b0, type: 3}
+  - control: select
+    sprite: {fileID: -4888617564249088142, guid: 9975647442296dd4aa7f083b16ea594f, type: 3}
+  - control: leftStick
+    sprite: {fileID: -8016873682913189246, guid: 28de5cf5be3e37245a5146a4f11af386, type: 3}
+  - control: rightStick
+    sprite: {fileID: -5313271606796292114, guid: f4fb8b5a2b452884d912f2cd370bf538, type: 3}
+  - control: leftStickPress
+    sprite: {fileID: 5517859457217657291, guid: b1c1270ed241a2345a4a716011c954c2, type: 3}
+  - control: rightStickPress
+    sprite: {fileID: 9023095465647593558, guid: 03ccccf354cb9b0499b251fc5f3edd84, type: 3}
+  - control: dpad
+    sprite: {fileID: -5197839481415047839, guid: e940c085e833e554c9e88f1a7540f5d0, type: 3}
+  - control: dpad/up
+    sprite: {fileID: -2674572498810276063, guid: 403e33541162f7f4a83dd1828508a776, type: 3}
+  - control: dpad/down
+    sprite: {fileID: 9047786008627734828, guid: a9a2df4d28316ce49b205e194a383b7a, type: 3}
+  - control: dpad/left
+    sprite: {fileID: 3339075189992151380, guid: 1789b59cf5fe0c74c82df5cec90e30ea, type: 3}
+  - control: dpad/right
+    sprite: {fileID: -3872691616313954364, guid: 863428708ff4aa149917ca4d2107d148, type: 3}
+  playStation:
+  - control: buttonSouth
+    sprite: {fileID: 390555981594730966, guid: 69573e5e16a1f7147a93ba005e7de203, type: 3}
+  - control: buttonEast
+    sprite: {fileID: -5433958992158819592, guid: edee7059a18d995419a0beb327a2508f, type: 3}
+  - control: buttonWest
+    sprite: {fileID: 265468883692527984, guid: bbe7577dff503e24aa15c8468c3ae733, type: 3}
+  - control: buttonNorth
+    sprite: {fileID: -6428336804260667672, guid: 246ec2eb0ec80184aa97883d9bdfddc0, type: 3}
+  - control: leftShoulder
+    sprite: {fileID: 8055460797219978303, guid: 278f8a16c177977428d00c56c83c798c, type: 3}
+  - control: rightShoulder
+    sprite: {fileID: 7052965910084622545, guid: 48e0b9bf0d6315b4eac2330f5f062f2b, type: 3}
+  - control: leftTrigger
+    sprite: {fileID: 7965786778971591906, guid: 51ba577eddc0df0488c5c5e48f567b4c, type: 3}
+  - control: rightTrigger
+    sprite: {fileID: 7852979942312365909, guid: 0795c1aa162737c4bba7238cc3aa237a, type: 3}
+  - control: start
+    sprite: {fileID: 816002044334272211, guid: 0587f03565c27ea4089bbf90d864c492, type: 3}
+  - control: select
+    sprite: {fileID: -6545499563404228896, guid: 5161a80132432e64b89552b82acfbff8, type: 3}
+  - control: leftStick
+    sprite: {fileID: -8442275836955487004, guid: 151f56723df7c354d9039910127db9b0, type: 3}
+  - control: rightStick
+    sprite: {fileID: -6514671347812767465, guid: 22be34368c8f38944a23bb06f1e3c874, type: 3}
+  - control: leftStickPress
+    sprite: {fileID: 3233637238418051751, guid: c5ba5f33ca1e6294f9152553dadd4f47, type: 3}
+  - control: rightStickPress
+    sprite: {fileID: 8160964202596234972, guid: 62224228fa81cd540bd6d43585d5470b, type: 3}
+  - control: dpad
+    sprite: {fileID: -2361648806963680151, guid: e3168beb14d58b540aa8d7db15a35c51, type: 3}
+  - control: dpad/up
+    sprite: {fileID: -891917651618410262, guid: 023f94fc33e76564aa81806630d2f75b, type: 3}
+  - control: dpad/down
+    sprite: {fileID: 6726815501324240273, guid: 90477f92d9d22e14fb458d27c0e05cf0, type: 3}
+  - control: dpad/left
+    sprite: {fileID: -4629911243985837303, guid: 1430b3e26f3c3e0489e8ad443b2951f8, type: 3}
+  - control: dpad/right
+    sprite: {fileID: -3363075799184380196, guid: 899896c63b4c52d469c0e472e785a9e9, type: 3}
+  mouse:
+  - control: leftButton
+    sprite: {fileID: 316446807246356010, guid: fbea2408cad14284e934ab22208a8d02, type: 3}
+  - control: rightButton
+    sprite: {fileID: -3288219961904825860, guid: 6d6dd123ae6592d4dac7aaded5ec7991, type: 3}
+  - control: middleButton
+    sprite: {fileID: 6013928997241227, guid: 06c9221f725d89e4789af29f7058e461, type: 3}
+  - control: scroll
+    sprite: {fileID: -8432231937091379629, guid: b807172977be8c44489a891233816119, type: 3}
+  keyboard:
+  - control: w
+    sprite: {fileID: 6539619573780045288, guid: 37e019a7322d6b14daa9d3d41ddf4d2c, type: 3}
+  - control: a
+    sprite: {fileID: 1145220741083561907, guid: 46b8d7cfaa7f7334a831c18d20c11321, type: 3}
+  - control: s
+    sprite: {fileID: -3937758826142331281, guid: 6ac60e283b7826e4baf2531e55fcbf40, type: 3}
+  - control: d
+    sprite: {fileID: -8387302115945079765, guid: 77c2818cca150604382e0b55eaadca51, type: 3}
+  - control: e
+    sprite: {fileID: 1622727937493990531, guid: 16b6ab224a311824c9b12234457c3e36, type: 3}
+  - control: r
+    sprite: {fileID: -6780523318993171746, guid: a3f8c358a203dc54385c886c52d3468d, type: 3}
+  - control: b
+    sprite: {fileID: 4387665465535511833, guid: 0b9ba44c2f10e5241a53d7cf2251a6b4, type: 3}
+  - control: c
+    sprite: {fileID: 7489297749385158885, guid: 00e22e2fa6b6b3e46a823f08d400ae4d, type: 3}
+  - control: f
+    sprite: {fileID: -9125861541802950594, guid: f4daa2c03365d58468f1a1dcaf7c2f9e, type: 3}
+  - control: g
+    sprite: {fileID: -6228684978618632526, guid: 628d34ad9bc563949a4a794ed1b5c910, type: 3}
+  - control: h
+    sprite: {fileID: -9011578454848037910, guid: eb1686b5badbb1743999e99c23cc24e3, type: 3}
+  - control: i
+    sprite: {fileID: 6624163752006436703, guid: 687da08a0a01a0446811d6f16d205825, type: 3}
+  - control: j
+    sprite: {fileID: -2577820472799158749, guid: 23a783d251666c94eb97b6dc64ca60aa, type: 3}
+  - control: k
+    sprite: {fileID: 3290407570213495539, guid: cc95301db9cc6fd429caa91a475ed1ad, type: 3}
+  - control: l
+    sprite: {fileID: 2711562684772605928, guid: 53ce35d7a43778842bac1ca40344b2ea, type: 3}
+  - control: m
+    sprite: {fileID: 8162251711410599823, guid: eb822295408b92947a15dbd1a6f5980b, type: 3}
+  - control: n
+    sprite: {fileID: 1613905444216025894, guid: f61cb6a3b43a98941ad1c6d7d14d30c8, type: 3}
+  - control: o
+    sprite: {fileID: 5237277465588018485, guid: 205e2b2aafbaa4c438a8aa8f209cb4e5, type: 3}
+  - control: p
+    sprite: {fileID: 7358378815127608425, guid: 7238f7ab2b41f3d4fb8354d2fc2512d4, type: 3}
+  - control: q
+    sprite: {fileID: 1179216485070693450, guid: 9ff8ec21028f93b409d95c04f40734ce, type: 3}
+  - control: t
+    sprite: {fileID: 3804896374830911662, guid: 6a30ebdeee188294fafd7ae71f1bb71c, type: 3}
+  - control: u
+    sprite: {fileID: 1897869547920896223, guid: 2c765c35c599d334eaf9c6cf3284852c, type: 3}
+  - control: v
+    sprite: {fileID: -8655167945723465343, guid: db3a27dd89587c8458d4d96ab50bee4f, type: 3}
+  - control: x
+    sprite: {fileID: -1679339380555045785, guid: 439459be28ce3b947bbd5b11927cf763, type: 3}
+  - control: y
+    sprite: {fileID: -2318533488985238692, guid: 313a1487f66647d4ea4400fa8e00dfd6, type: 3}
+  - control: z
+    sprite: {fileID: 8988070500663906562, guid: 0464c9dae90b1784c9b014e866f48897, type: 3}
+  - control: 1
+    sprite: {fileID: 2285120093584573513, guid: 6aafec16196e49346883eefeb5f876d7, type: 3}
+  - control: 2
+    sprite: {fileID: -4842122482347598607, guid: efcfe39dc71d7994fb926ce301a7a777, type: 3}
+  - control: space
+    sprite: {fileID: -557078281788634498, guid: 650648342a07ff24bb49424af2a02a1f, type: 3}
+  - control: escape
+    sprite: {fileID: 5161238624427270819, guid: 470724563dadf704fbce3868456ef4af, type: 3}
+  - control: enter
+    sprite: {fileID: -4761915745340555039, guid: c8ceecf8317634648bcb0adf8f868aa7, type: 3}
+  - control: tab
+    sprite: {fileID: 2363609691092413705, guid: 2bfaa977b60e467499c55de78c9caa24, type: 3}
+  - control: backspace
+    sprite: {fileID: 8086792615903017955, guid: 1f7546f39a5e4534d9f9d73ad6fd737a, type: 3}
+  - control: leftShift
+    sprite: {fileID: -465843913026089529, guid: c175c1d070bd6bf42a2a1d47d360a8e7, type: 3}
+  - control: rightShift
+    sprite: {fileID: -465843913026089529, guid: c175c1d070bd6bf42a2a1d47d360a8e7, type: 3}
+  - control: leftCtrl
+    sprite: {fileID: 3795127328408915156, guid: 45ac1cc7d9a55184fa900296125bb478, type: 3}
+  - control: leftAlt
+    sprite: {fileID: -8537438008601397705, guid: 6d367873beb10ab49b38d1a6e65db81f, type: 3}
+  - control: upArrow
+    sprite: {fileID: 2349417091975035521, guid: 5687ca15bd6676c408286f7e1d49f755, type: 3}
+  - control: downArrow
+    sprite: {fileID: 5154032583816780984, guid: 0e654254f652dfa4f993eb9d0f79978e, type: 3}
+  - control: leftArrow
+    sprite: {fileID: -3607151359317351652, guid: 99eae6b157766fc45b420e4c53d1ef37, type: 3}
+  - control: rightArrow
+    sprite: {fileID: -4797783203767385232, guid: 4de4ed2b22c2fba4c90c82e681f652da, type: 3}

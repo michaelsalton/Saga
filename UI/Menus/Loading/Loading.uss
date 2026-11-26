@@ -1,0 +1,42 @@
+.loading-screen {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    display: none;
+    opacity: 0;
+    background-color: rgb(0, 0, 0);
+    justify-content: flex-end;
+    align-items: center;
+    padding-bottom: var(--space-edge);
+}
+
+.loading-tip {
+    max-width: 1100px;
+    font-size: var(--font-size-body);
+    color: var(--color-text-dim);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.loading-spinner {
+    position: absolute;
+    right: 64px;
+    bottom: 64px;
+    width: 40px;
+    height: 40px;
+    border-width: 4px;
+    border-radius: 20px;
+    border-color: rgba(255, 255, 255, 0.15);
+    border-top-color: var(--color-accent);
+}
+
+.loading-prompt {
+    display: none;
+    position: absolute;
+    right: 64px;
+    bottom: 64px;
+    font-size: var(--font-size-body);
+    color: var(--color-text);
+}

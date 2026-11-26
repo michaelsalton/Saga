@@ -12,6 +12,7 @@ namespace Saga.UI
     public class DisplaySettingsViewModel : INotifyBindablePropertyChanged
     {
         // ExclusiveFullScreen is Windows-only; other platforms fall back to a borderless window
+        // the names come from display.window_mode_options in the SagaUI table, in this order
         static readonly FullScreenMode[] WindowModes =
         {
             FullScreenMode.ExclusiveFullScreen,
@@ -25,9 +26,6 @@ namespace Saga.UI
         readonly List<Vector2Int> resolutions;
 
         public event EventHandler<BindablePropertyChangedEventArgs> propertyChanged;
-
-        [CreateProperty]
-        public List<string> WindowModeChoices { get; } = new() { "Fullscreen", "Borderless", "Windowed" };
 
         [CreateProperty]
         public List<string> ResolutionChoices { get; }
@@ -92,7 +90,8 @@ namespace Saga.UI
                 .ThenBy(size => size.y)
                 .ToList();
             ResolutionChoices = resolutions.Select(size => $"{size.x} x {size.y}").ToList();
-            FrameRateChoices = FrameRates.Select(rate => rate > 0 ? rate.ToString() : "Unlimited").ToList();
+            // built once, so "Unlimited" stays in the language the game started in until the next launch
+            FrameRateChoices = FrameRates.Select(rate => rate > 0 ? rate.ToString() : UIStrings.Get("display.unlimited")).ToList();
 
             settings.Changed += OnSettingChanged;
         }

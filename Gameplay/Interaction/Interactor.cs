@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -26,10 +27,15 @@ namespace Saga.Gameplay
         [SerializeField] LayerMask occluders = ~0;
 
         public IInteractable Focused { get; private set; }
+        public Transform View => look.View;
         public event Action<IInteractable> FocusChanged;
+        // lets UI react to a use without the interactable having to reach into Saga.UI
+        public event Action<IInteractable> Interacted;
 
         // overlap results past this count are silently dropped
         readonly Collider[] candidates = new Collider[32];
+        // reused so a press doesn't allocate a fresh array of listeners
+        readonly List<IInteractionListener> listeners = new();
         FirstPersonLook look;
         InputAction interactAction;
 
@@ -52,7 +58,20 @@ namespace Saga.Gameplay
         void Update()
         {
             SetFocus(FindTarget());
-            if (Focused != null && interactAction.WasPressedThisFrame()) Focused.Interact(this);
+            if (Focused == null || !interactAction.WasPressedThisFrame()) return;
+            // captured first: Interact can change what's focused, e.g. by destroying the target
+            var target = Focused;
+            target.Interact(this);
+            NotifyListeners(target);
+            Interacted?.Invoke(target);
+        }
+
+        void NotifyListeners(IInteractable target)
+        {
+            // same GameObject only: FindTarget resolves to the IInteractable's object, so that's where its listeners live
+            if (target is not Component component) return;
+            component.GetComponents(listeners);
+            foreach (var listener in listeners) listener.OnInteracted(this);
         }
 
         IInteractable FindTarget()
@@ -94,7 +113,8 @@ namespace Saga.Gameplay
             return bounds.ClosestPoint(eye + forward * depth);
         }
 
-        bool InSight(Vector3 eye, Vector3 aimPoint, IInteractable interactable)
+        // shared with the marker HUD so a dot never shows on something the player can't target
+        public bool InSight(Vector3 eye, Vector3 aimPoint, IInteractable interactable)
         {
             // triggers ignored: an invisible volume shouldn't hide what's behind it
             if (!Physics.Linecast(eye, aimPoint, out RaycastHit hit, occluders, QueryTriggerInteraction.Ignore)) return true;

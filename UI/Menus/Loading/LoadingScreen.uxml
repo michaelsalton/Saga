@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="loading-screen" class="loading-screen">
+        <ui:Label name="tip" class="loading-tip" />
+        <ui:VisualElement name="spinner" class="loading-spinner" picking-mode="Ignore" />
+        <ui:Label name="prompt" class="loading-prompt" picking-mode="Ignore">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="loading.continue" />
+            </Bindings>
+        </ui:Label>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,12 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:saga="Saga.UI">
+    <saga:MenuPanel>
+        <ui:ScrollView name="slots" class="save-slots" />
+        <saga:MenuActions>
+            <saga:MenuAction name="back" cue="Back" action="UI/Cancel" input-triggers="false">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="LabelText" table="SagaUI" entry="common.back" />
+                </Bindings>
+            </saga:MenuAction>
+        </saga:MenuActions>
+    </saga:MenuPanel>
+</ui:UXML>

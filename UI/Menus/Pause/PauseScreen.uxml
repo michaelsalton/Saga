@@ -1,8 +1,37 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:saga="Saga.UI">
-    <saga:MenuPanel title="Paused">
-        <saga:MenuButton name="resume" text="Resume" class="default-focus" />
-        <saga:MenuButton name="save" text="Save" />
-        <saga:MenuButton name="settings" text="Settings" />
-        <saga:MenuButton name="quit" text="Quit to Menu" />
+    <saga:MenuPanel>
+        <Bindings>
+            <UnityEngine.Localization.LocalizedString property="Title" table="SagaUI" entry="pause.title" />
+        </Bindings>
+        <saga:MenuButton name="resume" class="default-focus">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="common.resume" />
+            </Bindings>
+        </saga:MenuButton>
+        <saga:MenuButton name="save">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="pause.save" />
+            </Bindings>
+        </saga:MenuButton>
+        <saga:MenuButton name="load">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="menu.load_game" />
+            </Bindings>
+        </saga:MenuButton>
+        <saga:MenuButton name="settings">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="menu.settings" />
+            </Bindings>
+        </saga:MenuButton>
+        <saga:MenuButton name="credits">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="menu.credits" />
+            </Bindings>
+        </saga:MenuButton>
+        <saga:MenuButton name="quit">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="pause.quit_to_menu" />
+            </Bindings>
+        </saga:MenuButton>
     </saga:MenuPanel>
 </ui:UXML>

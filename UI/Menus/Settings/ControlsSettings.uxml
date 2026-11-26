@@ -1,28 +1,56 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:saga="Saga.UI">
     <ui:Template name="SettingsActions" src="SettingsActions.uxml" />
-    <saga:MenuPanel title="Controls">
-        <saga:SettingsSlider label="Mouse Sensitivity" low-value="0.01" high-value="1" step="0.01" format="0.00" class="default-focus">
+    <saga:MenuPanel>
+        <Bindings>
+            <UnityEngine.Localization.LocalizedString property="Title" table="SagaUI" entry="settings.controls" />
+        </Bindings>
+        <saga:SettingsSlider low-value="0.01" high-value="1" step="0.01" format="0.00" class="default-focus">
             <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="controls.mouse_sensitivity" />
                 <ui:DataBinding property="value" data-source-path="MouseSensitivity" binding-mode="TwoWay" />
             </Bindings>
         </saga:SettingsSlider>
-        <saga:SettingsSlider label="Stick Sensitivity" low-value="30" high-value="360" step="5" format="0">
+        <saga:SettingsSlider low-value="30" high-value="360" step="5" format="0">
             <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="controls.stick_sensitivity" />
                 <ui:DataBinding property="value" data-source-path="StickSensitivity" binding-mode="TwoWay" />
             </Bindings>
         </saga:SettingsSlider>
-        <saga:SettingsToggle label="Invert Y">
+        <saga:SettingsToggle>
             <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="controls.invert_y" />
                 <ui:DataBinding property="value" data-source-path="InvertY" binding-mode="TwoWay" />
             </Bindings>
         </saga:SettingsToggle>
-        <saga:SettingsToggle label="Head Bob">
+        <saga:SettingsStepper>
             <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="controls.crouch" />
+                <UnityEngine.Localization.LocalizedStringList property="Choices" table="SagaUI" entry="controls.hold_toggle_options" />
+                <ui:DataBinding property="value" data-source-path="CrouchMode" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsStepper>
+        <saga:SettingsStepper>
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="controls.sprint" />
+                <UnityEngine.Localization.LocalizedStringList property="Choices" table="SagaUI" entry="controls.hold_toggle_options" />
+                <ui:DataBinding property="value" data-source-path="SprintMode" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsStepper>
+        <saga:SettingsToggle>
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="controls.vibration" />
+                <ui:DataBinding property="value" data-source-path="Vibration" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsToggle>
+        <saga:SettingsToggle>
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="controls.head_bob" />
                 <ui:DataBinding property="value" data-source-path="HeadBob" binding-mode="TwoWay" />
             </Bindings>
         </saga:SettingsToggle>
-        <saga:SettingsToggle label="Idle Sway">
+        <saga:SettingsToggle>
             <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="controls.idle_sway" />
                 <ui:DataBinding property="value" data-source-path="IdleSway" binding-mode="TwoWay" />
             </Bindings>
         </saga:SettingsToggle>

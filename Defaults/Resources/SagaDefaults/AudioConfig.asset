@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 733054921924cef4b95dd889997df076, type: 3}
+  m_Name: AudioConfig
+  m_EditorClassIdentifier: Saga.Audio::Saga.Audio.AudioConfig
+  mixer: {fileID: 24100000, guid: 4bf9038ab90cede44bca98fbf59aae0e, type: 2}
+  master:
+    group: {fileID: 24300002, guid: 4bf9038ab90cede44bca98fbf59aae0e, type: 2}
+    volumeParameter: MasterVolume
+  music:
+    group: {fileID: -3848856426192315104, guid: 4bf9038ab90cede44bca98fbf59aae0e, type: 2}
+    volumeParameter: MusicVolume
+  sfx:
+    group: {fileID: -7803195233000595528, guid: 4bf9038ab90cede44bca98fbf59aae0e, type: 2}
+    volumeParameter: SfxVolume
+  voice:
+    group: {fileID: 4405191182944382273, guid: 4bf9038ab90cede44bca98fbf59aae0e, type: 2}
+    volumeParameter: VoiceVolume
+  ui:
+    group: {fileID: 7188646725368777742, guid: 4bf9038ab90cede44bca98fbf59aae0e, type: 2}
+    volumeParameter: UiVolume

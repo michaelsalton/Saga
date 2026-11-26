@@ -10,8 +10,8 @@ namespace Saga.Gameplay
     public class FirstPersonLook : MonoBehaviour
     {
         [SerializeField] InputActionAsset controls;
-        [Range(1f, 2f)]
-        [SerializeField] float eyeHeight = 1.6f;
+        [Range(1f, 4f)]
+        [SerializeField] float eyeHeight = 2.5f;
         // eye stays below the crouched capsule top by more than the near clip plane
         [Range(0.5f, 1.5f)]
         [SerializeField] float crouchedEyeHeight = 0.85f;

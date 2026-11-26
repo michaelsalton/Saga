@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Saga.Audio;
+using Saga.Gameplay;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Cursor = UnityEngine.Cursor;
@@ -17,7 +19,6 @@ namespace Saga.UI
         InputAction closeMenuAction;
         CursorLockMode lockStateBeforeSuspend;
         bool cursorVisibleBeforeSuspend;
-        float timeScaleBeforeSuspend;
 
         void Awake()
         {
@@ -36,9 +37,29 @@ namespace Saga.UI
             closeMenuAction.performed -= OnCloseMenuPerformed;
             closeMenuAction.Disable();
             uiRoot.Screens.BlockingChanged -= OnBlockingChanged;
+            SceneLoader.Uncovering -= OnUncovering;
         }
 
-        void OnCloseMenuPerformed(InputAction.CallbackContext _) => uiRoot.Screens.PopAll();
+        void Start()
+        {
+            // Start, not OnEnable: every player script has turned its actions on by now, so Suspend records them all
+            if (!SceneLoader.IsCovered) return;
+            Suspend();
+            SceneLoader.Uncovering += OnUncovering;
+        }
+
+        void OnUncovering()
+        {
+            SceneLoader.Uncovering -= OnUncovering;
+            Resume();
+        }
+
+        void OnCloseMenuPerformed(InputAction.CallbackContext _)
+        {
+            // Start mid-rebind on the keyboard page isn't the cancel key, so it reaches here and would close everything
+            if (uiRoot.Screens.Top?.IsCapturingInput == true) return;
+            uiRoot.Screens.PopAll();
+        }
 
         void OnBlockingChanged(bool blocking)
         {
@@ -59,10 +80,10 @@ namespace Saga.UI
             closeMenuAction.Enable();
             lockStateBeforeSuspend = Cursor.lockState;
             cursorVisibleBeforeSuspend = Cursor.visible;
-            timeScaleBeforeSuspend = Time.timeScale;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-            Time.timeScale = 0f;
+            GameTime.Suspend();
+            SagaAudio.SetPaused(true);
         }
 
         void Resume()
@@ -72,7 +93,9 @@ namespace Saga.UI
             suspendedActions.Clear();
             Cursor.lockState = lockStateBeforeSuspend;
             Cursor.visible = cursorVisibleBeforeSuspend;
-            Time.timeScale = timeScaleBeforeSuspend;
+            // the scale gameplay wants, which a command typed while paused may have changed
+            GameTime.Resume();
+            SagaAudio.SetPaused(false);
         }
     }
 }

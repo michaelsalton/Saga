@@ -14,6 +14,8 @@ namespace Saga.UI
 
         // UXML can't reference an asset, so control hints look their actions up in this one
         [SerializeField] InputActionAsset controls;
+        // button art for those hints; without it every hint draws as a text keycap
+        [SerializeField] ControlGlyphs glyphs;
 
         PanelRenderer panelRenderer;
         PanelSettings runtimePanelSettings;
@@ -39,6 +41,7 @@ namespace Saga.UI
         {
             panelRenderer = GetComponent<PanelRenderer>();
             if (controls != null) ActiveInput.SetActions(controls);
+            if (glyphs != null) ActiveInput.SetGlyphs(glyphs);
             if (panelRenderer.panelSettings == null) return;
             // the asset is project data; runtime changes like Scale go to a copy so Play mode never saves them into it
             runtimePanelSettings = Instantiate(panelRenderer.panelSettings);
@@ -51,9 +54,24 @@ namespace Saga.UI
             if (runtimePanelSettings != null) Destroy(runtimePanelSettings);
         }
 
-        void OnEnable() => panelRenderer.RegisterUIReloadCallback(OnUIReload);
+        void OnEnable()
+        {
+            panelRenderer.RegisterUIReloadCallback(OnUIReload);
+            Screens.BlockingChanged += OnBlockingChanged;
+            // the stack may have changed while this was disabled and not listening
+            Hud.Hidden = Screens.IsBlocking;
+            HudLayer.Active.Add(Hud);
+        }
 
-        void OnDisable() => panelRenderer.UnregisterUIReloadCallback(OnUIReload);
+        void OnDisable()
+        {
+            panelRenderer.UnregisterUIReloadCallback(OnUIReload);
+            Screens.BlockingChanged -= OnBlockingChanged;
+            HudLayer.Active.Remove(Hud);
+        }
+
+        // prompts and dots behind a menu would point at things the player can't use right now
+        void OnBlockingChanged(bool blocking) => Hud.Hidden = blocking;
 
         void OnUIReload(PanelRenderer _, VisualElement root, int version)
         {

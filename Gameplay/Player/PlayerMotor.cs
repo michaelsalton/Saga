@@ -39,6 +39,8 @@ namespace Saga.Gameplay
         InputAction walkAction;
         InputAction crouchAction;
         bool walking;
+        bool crouchLatched;
+        bool sprintLatched;
         float standingHeight;
         Vector3 horizontalVelocity;
         float verticalVelocity;
@@ -92,7 +94,12 @@ namespace Saga.Gameplay
             Vector3 wishDirection = transform.right * moveInput.x + transform.forward * moveInput.y;
             // edge, not level: IsPressed would flip the toggle every frame the key is held
             if (walkAction.WasPressedThisFrame()) walking = !walking;
-            float speed = moveSpeed * SpeedMultiplier();
+            bool sprinting = ReadButton(sprintAction, GameSettings.Current.SprintMode, ref sprintLatched);
+            // toggle sprint ends when you stop or crouch, or the next time you moved you'd already be sprinting
+            // a menu disables move, which then reads zero; that isn't the player stopping
+            bool stopped = moveAction.enabled && moveInput.sqrMagnitude < 0.01f;
+            if (stopped || IsCrouching) sprintLatched = false;
+            float speed = moveSpeed * SpeedMultiplier(sprinting);
             Vector3 targetVelocity = wishDirection * speed;
 
             bool grounded = controller.isGrounded;
@@ -127,7 +134,9 @@ namespace Saga.Gameplay
 
         void UpdateCrouch()
         {
-            bool wantsCrouch = crouchAction.IsPressed();
+            // a menu disables the action, which then reads released; keep the stance instead of standing up behind it
+            if (!crouchAction.enabled) return;
+            bool wantsCrouch = ReadButton(crouchAction, GameSettings.Current.CrouchMode, ref crouchLatched);
             if (wantsCrouch && !IsCrouching) SetHeight(crouchHeight, true);
             // released under a low ceiling: stay down and retry every frame until there's room
             else if (!wantsCrouch && IsCrouching && HasHeadroom()) SetHeight(standingHeight, false);
@@ -151,12 +160,25 @@ namespace Saga.Gameplay
             return !Physics.SphereCast(origin, probeRadius, Vector3.up, out _, distance, standBlockers, QueryTriggerInteraction.Ignore);
         }
 
-        float SpeedMultiplier()
+        float SpeedMultiplier(bool sprinting)
         {
             // crouch beats sprint beats walk
             if (IsCrouching) return crouchMultiplier;
-            if (sprintAction.IsPressed()) return sprintMultiplier;
+            if (sprinting) return sprintMultiplier;
             return walking ? walkMultiplier : 1f;
+        }
+
+        // hold reads the button's level; toggle flips a latch on each press edge, the same way walk does
+        static bool ReadButton(InputAction action, int mode, ref bool latched)
+        {
+            if ((PressMode)mode == PressMode.Toggle)
+            {
+                if (action.WasPressedThisFrame()) latched = !latched;
+                return latched;
+            }
+            // cleared so switching to Toggle mid-game doesn't start from a stale latch
+            latched = false;
+            return action.IsPressed();
         }
     }
 }

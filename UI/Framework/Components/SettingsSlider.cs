@@ -88,7 +88,7 @@ namespace Saga.UI
         {
             int direction = HorizontalDirection(moveEvent);
             if (direction == 0) return;
-            value = Snap(value + direction * Nudge());
+            StepTo(Snap(value + direction * Nudge()));
             ConsumeNavigation(moveEvent);
         }
 

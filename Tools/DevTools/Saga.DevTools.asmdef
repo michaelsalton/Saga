@@ -1,0 +1,23 @@
+{
+    "name": "Saga.DevTools",
+    "rootNamespace": "Saga.DevTools",
+    "references": [
+        "Saga.Gameplay",
+        "Saga.Rendering",
+        "Saga.UI",
+        "Saga.UI.Menus",
+        "Unity.InputSystem",
+        "Unity.Localization"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "UNITY_EDITOR || DEVELOPMENT_BUILD || SAGA_DEV_TOOLS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

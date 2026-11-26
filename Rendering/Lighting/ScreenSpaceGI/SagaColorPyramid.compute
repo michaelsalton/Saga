@@ -1,0 +1,53 @@
+// mip 1 of HDRP's colour pyramid: a 2x2 box downsample followed by a 9-tap separable Gaussian at half resolution
+#pragma only_renderers d3d11 vulkan metal
+
+#pragma kernel Downsample
+#pragma kernel BlurHorizontal
+#pragma kernel BlurVertical
+
+#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+
+Texture2D<float4> _SagaColorSource;
+RWTexture2D<float4> _SagaColorDestinationRW;
+SamplerState sampler_LinearClamp;
+
+// destination width, height, 1/width, 1/height
+float4 _SagaColorSize;
+
+[numthreads(8, 8, 1)]
+void Downsample(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    uint2 pixel = dispatchThreadId.xy;
+    if (any(pixel >= (uint2)_SagaColorSize.xy)) return;
+    // one bilinear tap at the shared corner of four full-res texels is their exact average; if URP already downsampled the opaque texture it degrades to a plain resample
+    float2 uv = (pixel + 0.5) * _SagaColorSize.zw;
+    _SagaColorDestinationRW[pixel] = _SagaColorSource.SampleLevel(sampler_LinearClamp, uv, 0);
+}
+
+// binomial weights (1 8 28 56 70 56 28 8 1)/256, HDRP's BlurPixels
+float4 BlurNine(int2 pixel, int2 direction)
+{
+    int2 limit = (int2)_SagaColorSize.xy - 1;
+    float4 sum = 0.27343750 * _SagaColorSource[pixel];
+    sum += 0.21875000 * (_SagaColorSource[clamp(pixel - direction * 1, 0, limit)] + _SagaColorSource[clamp(pixel + direction * 1, 0, limit)]);
+    sum += 0.10937500 * (_SagaColorSource[clamp(pixel - direction * 2, 0, limit)] + _SagaColorSource[clamp(pixel + direction * 2, 0, limit)]);
+    sum += 0.03125000 * (_SagaColorSource[clamp(pixel - direction * 3, 0, limit)] + _SagaColorSource[clamp(pixel + direction * 3, 0, limit)]);
+    sum += 0.00390625 * (_SagaColorSource[clamp(pixel - direction * 4, 0, limit)] + _SagaColorSource[clamp(pixel + direction * 4, 0, limit)]);
+    return sum;
+}
+
+[numthreads(8, 8, 1)]
+void BlurHorizontal(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    int2 pixel = dispatchThreadId.xy;
+    if (any(pixel >= (int2)_SagaColorSize.xy)) return;
+    _SagaColorDestinationRW[pixel] = BlurNine(pixel, int2(1, 0));
+}
+
+[numthreads(8, 8, 1)]
+void BlurVertical(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    int2 pixel = dispatchThreadId.xy;
+    if (any(pixel >= (int2)_SagaColorSize.xy)) return;
+    _SagaColorDestinationRW[pixel] = BlurNine(pixel, int2(0, 1));
+}

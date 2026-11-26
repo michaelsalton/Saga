@@ -20,17 +20,21 @@
     opacity: 1;
 }
 
+.interaction-prompt--collected {
+    --color-text: rgb(128, 128, 128);
+}
+
+.interaction-prompt--collected .control-hint__glyph {
+    -unity-background-image-tint-color: rgb(128, 128, 128);
+}
+
 .interaction-prompt__key {
-    min-width: 40px;
     margin-right: var(--space-1);
-    padding: 2px var(--space-1);
-    border-width: 2px;
-    border-color: var(--color-text);
-    border-radius: 4px;
     font-size: var(--font-size-body);
-    color: var(--color-text);
-    background-color: var(--color-scrim);
-    -unity-text-align: middle-center;
+}
+
+.interaction-prompt__key .control-hint__keycap {
+    min-width: 40px;
 }
 
 .interaction-prompt__verb {
@@ -38,4 +42,97 @@
     color: var(--color-text);
     -unity-text-outline-width: 1px;
     -unity-text-outline-color: rgb(0, 0, 0);
+}
+
+.interaction-marker {
+    position: absolute;
+    left: -4px;
+    top: -4px;
+    width: 8px;
+    height: 8px;
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+    background-color: rgb(255, 255, 255);
+}
+
+.interaction-marker--collected {
+    background-color: rgb(128, 128, 128);
+}
+
+.notifications {
+    position: absolute;
+    top: var(--space-edge);
+    right: var(--space-edge);
+    align-items: flex-end;
+}
+
+.notification {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    background-color: rgba(0, 0, 0, 0.6);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.25s;
+}
+
+.notification__icon {
+    width: 48px;
+    height: 48px;
+    margin-right: var(--space-2);
+}
+
+.notification__text {
+    align-items: flex-start;
+}
+
+.notification__title {
+    font-size: var(--font-size-body);
+    color: var(--color-text);
+}
+
+.notification__detail {
+    font-size: var(--font-size-body);
+    color: var(--color-text-dim);
+}
+
+.notification--visible {
+    opacity: 1;
+}
+
+.captions {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 10%;
+    align-items: center;
+}
+
+.caption {
+    max-width: 70%;
+    margin-top: 4px;
+    padding: 4px 12px;
+    background-color: rgba(0, 0, 0, 0.75);
+    color: var(--color-text);
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.captions--size-0 .caption {
+    font-size: 22px;
+}
+
+.captions--size-1 .caption {
+    font-size: 28px;
+}
+
+.captions--size-2 .caption {
+    font-size: 36px;
+}
+
+.captions--size-3 .caption {
+    font-size: 46px;
 }
