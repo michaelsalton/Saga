@@ -31,21 +31,6 @@ MonoBehaviour:
     SecondDenoiserPass: 1
     DebugView: 0
     DebugExposure: 28.4
---- !u!114 &-8276789508635472426
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8406b95d18054752ac25ef8eb7ac2d41, type: 3}
-  m_Name: SurfaceCacheGIRendererFeature
-  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.SurfaceCacheGIRendererFeature
-  m_Active: 1
-  m_MaterialResolution: 256
-  m_Version: 1
 --- !u!114 &-127190023105050730
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -125,9 +110,8 @@ MonoBehaviour:
   - {fileID: -8574339980322553285}
   - {fileID: -127190023105050730}
   - {fileID: -12131599934528438}
-  - {fileID: -8276789508635472426}
   - {fileID: 3763711887171510594}
-  m_RendererFeatureMap: 3bc2717937d301899687d90d59213cfe4a6458c75fe6d4ffd64d1a51cbef228d42e1c53705643b34l
+  m_RendererFeatureMap: 3bc2717937d301899687d90d59213cfe4a6458c75fe6d4ff42e1c53705643b34l
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 18d39981fff4528449373c39eb9b9631, type: 2}
   m_AssetVersion: 3

@@ -249,12 +249,13 @@ namespace Saga.Tools.Editor
 
         static bool UsesUrpEverywhere()
         {
-            if (GraphicsSettings.defaultRenderPipeline is not UniversalRenderPipelineAsset) return false;
+            var defaultPipeline = GraphicsSettings.defaultRenderPipeline;
             for (int level = 0; level < QualitySettings.names.Length; level++)
             {
-                var pipeline = QualitySettings.GetRenderPipelineAssetAt(level);
-                // a level with none falls back to the default, which is URP
-                if (pipeline != null && pipeline is not UniversalRenderPipelineAsset) return false;
+                var levelPipeline = QualitySettings.GetRenderPipelineAssetAt(level);
+                // a level with no pipeline of its own falls back to the default, and with no default either, to the Built-in pipeline
+                var effectivePipeline = levelPipeline != null ? levelPipeline : defaultPipeline;
+                if (effectivePipeline is not UniversalRenderPipelineAsset) return false;
             }
             return true;
         }
@@ -327,7 +328,7 @@ namespace Saga.Tools.Editor
             return renderers;
         }
 
-        // only Saga's own features on the package's renderer; URP's built-ins there (SSAO, surface cache GI) stay the project's choice
+        // only Saga's own features on the package's renderer; URP's built-ins there (SSAO) stay the project's choice
         static List<ScriptableRendererFeature> SagaFeatures()
         {
             var features = new List<ScriptableRendererFeature>();

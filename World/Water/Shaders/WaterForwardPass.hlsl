@@ -21,6 +21,8 @@
 #pragma shader_feature_local_fragment _CAUSTICS_DISPERSION_ON
 #pragma shader_feature_local_fragment _STILL_WATER_ON
 
+// URP's other headers use Core's structs without including it, so it has to come first
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
