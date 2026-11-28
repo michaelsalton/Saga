@@ -1,0 +1,213 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &8369607513178506762
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5550987369569601824}
+  - component: {fileID: 7568781574149746624}
+  - component: {fileID: 1204705397973654354}
+  - component: {fileID: 2139208273412135757}
+  - component: {fileID: 1918377689034721234}
+  - component: {fileID: 8775854849488024058}
+  - component: {fileID: 6445716578800343160}
+  - component: {fileID: 8292661502318894218}
+  - component: {fileID: 8627261640618969111}
+  - component: {fileID: 1847306397713321683}
+  m_Layer: 10
+  m_Name: SagaPlayer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5550987369569601824
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8369607513178506762}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!143 &7568781574149746624
+CharacterController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8369607513178506762}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Height: 1.8
+  m_Radius: 0.3
+  m_SlopeLimit: 45
+  m_StepOffset: 0.3
+  m_SkinWidth: 0.08
+  m_MinMoveDistance: 0.001
+  m_Center: {x: 0, y: 0.9, z: 0}
+--- !u!114 &1204705397973654354
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8369607513178506762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c73a4ae7fa13724ea2d0e096d80d25e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Vice.FirstPersonLook
+  controls: {fileID: -944628639613478452, guid: 530229edee113284c8cd541c17072839, type: 3}
+  eyeHeight: 1.6
+  crouchedEyeHeight: 0.85
+  crouchSharpness: 12
+--- !u!114 &2139208273412135757
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8369607513178506762}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9f1088db70af61469bee6621feacc53, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Vice.PlayerMotor
+  controls: {fileID: -944628639613478452, guid: 530229edee113284c8cd541c17072839, type: 3}
+  moveSpeed: 4
+  walkMultiplier: 0.5
+  sprintMultiplier: 1.8
+  crouchHeight: 1
+  crouchMultiplier: 0.5
+  standBlockers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  jumpHeight: 1.1
+  gravity: -20
+  groundAcceleration: 40
+  airAcceleration: 8
+--- !u!114 &1918377689034721234
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8369607513178506762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b44fc34513b65e4981f5819cf08a502, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Vice.HeadBob
+  strideLength: 1.2
+  bobHeight: 0.05
+  swayWidth: 0.03
+  fullBobSpeed: 4
+  maxIntensity: 1.4
+  blendSharpness: 10
+--- !u!114 &8775854849488024058
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8369607513178506762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 438f240df3d60d44eb7a2195c1df8314, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Vice.IdleSway
+  pitchAmplitude: 0.4
+  yawAmplitude: 0.4
+  rollAmplitude: 0.2
+  frequency: 0.3
+  fadeOutSpeed: 1
+  blendSharpness: 4
+--- !u!114 &6445716578800343160
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8369607513178506762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67b2fc2436fad9740aba4868ca089b46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Vice.Interactor
+  controls: {fileID: -944628639613478452, guid: 530229edee113284c8cd541c17072839, type: 3}
+  reach: 2.2
+  maxAngle: 15
+  stickiness: 2
+  interactableLayers:
+    serializedVersion: 2
+    m_Bits: 512
+  occluders:
+    serializedVersion: 2
+    m_Bits: 4294967295
+--- !u!114 &8292661502318894218
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8369607513178506762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: beb0c289ea3526d439de139b2349af47, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Vice.PlayerTravel
+  fadeDuration: 0.35
+  holdDuration: 0.1
+--- !u!114 &8627261640618969111
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8369607513178506762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c077fd378928081468737efe2bb3feea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Vice.LandingDip
+  minimumImpactSpeed: 3
+  maximumImpactSpeed: 15
+  impactKick: 0.4
+  frequency: 2.5
+  dampingRatio: 0.7
+--- !u!114 &1847306397713321683
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8369607513178506762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 823cc241af381e948a6ba7c56b63bb05, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Saga.Gameplay::Saga.Gameplay.PlayerTorch
+  controls: {fileID: -944628639613478452, guid: 530229edee113284c8cd541c17072839, type: 3}
+  torchPrefab: {fileID: 2453654110205840910, guid: fb40aab0da618844e9487ca59457dd82, type: 3}
+  holdOffset: {x: 0.3, y: -0.35, z: 0.4}
+  startsLit: 0
