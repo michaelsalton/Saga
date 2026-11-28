@@ -1,37 +1,34 @@
-using System;
 using System.IO;
-using Saga.Gameplay;
-using Saga.Rendering;
-using Saga.World;
+using System.Linq;
 using UnityEditor;
+using UnityEditor.PackageManager.UI;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
-using Object = UnityEngine.Object;
+using PackageInfo = UnityEditor.PackageManager.PackageInfo;
 
 namespace Saga.Tools.Editor
 {
-    // builds a playable scene from the package's prefabs and settings, mirroring the Demo scene's setup without any of its sample content
+    // copies the Demo sample's Saga scene to a new path and opens it; the copy keeps the Demo's hierarchy and references the imported sample's assets
     public static class SagaSceneCreator
     {
-        const string SettingsFolder = "Packages/com.saltbox.saga/Settings";
+        const string PackageName = "com.saltbox.saga";
+        const string DemoSampleName = "Demo";
+        // GUID of Samples~/Demo/App/Scenes/Saga.unity; sample import copies the .meta, so the imported scene keeps it
+        const string TemplateGuid = "246f52ca5eac67546bed2f7bd66802f8";
 
         [MenuItem("Saga/Create Scene...")]
         public static void CreateScene()
         {
-            // checked before anything else, so a missing prefab doesn't leave a half-built scene behind
-            var gameUIPrefab = SagaPrefabs.Load(SagaPrefabs.GameUIPath);
-            if (gameUIPrefab == null) return;
-            var playerPrefab = SagaPrefabs.Load(SagaPrefabs.PlayerPath);
-            if (playerPrefab == null) return;
+            string templatePath = FindOrImportTemplate();
+            if (string.IsNullOrEmpty(templatePath)) return;
 
             // false when the save prompt is cancelled
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
             string activePath = SceneManager.GetActiveScene().path;
-            // start the dialog next to the current scene, unless that's untitled or inside the package
-            string startFolder = activePath.StartsWith("Assets/")
+            // start the dialog next to the current scene, unless that's untitled or inside the sample
+            string startFolder = activePath.StartsWith("Assets/") && !activePath.StartsWith("Assets/Samples/")
                 ? Path.GetDirectoryName(activePath).Replace('\\', '/')
                 : "Assets";
 
@@ -39,125 +36,50 @@ namespace Saga.Tools.Editor
             string newPath = EditorUtility.SaveFilePanelInProject("Create Saga Scene", "NewScene", "unity", "Name the new scene", startFolder);
             if (string.IsNullOrEmpty(newPath)) return;
 
-            // empty rather than default: the default camera and light would duplicate the ones built below
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            // the dialog already confirmed the overwrite; CopyAsset won't replace an existing file on its own
+            if (File.Exists(newPath)) AssetDatabase.DeleteAsset(newPath);
 
-            SagaPrefabs.Instantiate(gameUIPrefab, null);
-            var player = SagaPrefabs.Instantiate(playerPrefab, null);
-
-            var camera = BuildCamera(player);
-            BuildDisplaySettings(camera);
-            BuildSky();
-            new GameObject("Wind").AddComponent<SagaWind>();
-            BuildVolume();
-            BuildSaveController(player);
-            BuildGround();
-
-            // a new scene starts on Unity's default lighting asset; Saga's is the one the time of day and GI are tuned against
-            Lightmapping.lightingSettings = AssetDatabase.LoadAssetAtPath<LightingSettings>(SettingsFolder + "/SagaLighting.lighting");
-
-            // SaveScene overwrites, and the dialog already confirmed that
-            EditorSceneManager.SaveScene(scene, newPath);
-        }
-
-        static Camera BuildCamera(GameObject player)
-        {
-            var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };
-            var camera = cameraObject.AddComponent<Camera>();
-            // close enough that walls and held objects don't clip in first person
-            camera.nearClipPlane = 0.05f;
-            cameraObject.AddComponent<AudioListener>();
-
-            // the mode controller looks these up on its own GameObject and enables whichever the mode needs, so they start off
-            cameraObject.AddComponent<DebugFlyCamera>().enabled = false;
-            cameraObject.AddComponent<IsometricCamera>().enabled = false;
-            var modeController = cameraObject.AddComponent<CameraModeController>();
-            Configure(modeController, serialized =>
+            if (!AssetDatabase.CopyAsset(templatePath, newPath))
             {
-                serialized.FindProperty("defaultMode").enumValueIndex = (int)CameraMode.FirstPerson;
-                serialized.FindProperty("firstPersonLook").objectReferenceValue = player.GetComponentInChildren<FirstPersonLook>(true);
-            });
-            return camera;
+                Debug.LogError($"[SagaSceneCreator] Failed to copy {templatePath} to {newPath}");
+                return;
+            }
+
+            EditorSceneManager.OpenScene(newPath, OpenSceneMode.Single);
         }
 
-        static void BuildDisplaySettings(Camera camera)
+        // looked up by GUID first, so a Demo imported under any version's folder, or moved, is reused instead of imported a second time with clashing GUIDs
+        static string FindOrImportTemplate()
         {
-            var displaySettings = new GameObject("Display Settings").AddComponent<SagaDisplaySettings>();
-            // the component's own defaults turn the pixel-art look on; a new scene starts on the plain full-resolution image, as the Demo does
-            Configure(displaySettings, serialized =>
+            string templatePath = AssetDatabase.GUIDToAssetPath(TemplateGuid);
+            if (!string.IsNullOrEmpty(templatePath)) return templatePath;
+
+            var package = PackageInfo.FindForPackageName(PackageName);
+            Sample demo = default;
+            if (package != null) demo = Sample.FindByPackage(PackageName, package.version).FirstOrDefault(sample => sample.displayName == DemoSampleName);
+            // Sample is a struct, so a missing one comes back as the default with no name
+            if (string.IsNullOrEmpty(demo.displayName))
             {
-                serialized.FindProperty("worldCamera").objectReferenceValue = camera;
-                serialized.FindProperty("pixelMode").boolValue = false;
-                serialized.FindProperty("quantize").boolValue = false;
-                serialized.FindProperty("dither").boolValue = false;
-            });
-        }
+                Debug.LogError($"[SagaSceneCreator] The {DemoSampleName} sample isn't in {PackageName}'s package.json.");
+                return null;
+            }
 
-        static void BuildSky()
-        {
-            var skyObject = new GameObject("Sky");
-            skyObject.transform.rotation = Quaternion.Euler(50f, -50f, 0f);
+            bool import = EditorUtility.DisplayDialog("Create Saga Scene",
+                $"New scenes are copies of the Demo scene and use the Demo sample's assets, which aren't in this project yet.\n\nImport the Demo sample (about 1.7 GB) into {demo.importPath}?",
+                "Import", "Cancel");
+            if (!import) return null;
 
-            var sun = skyObject.AddComponent<Light>();
-            sun.type = LightType.Directional;
-            sun.shadows = LightShadows.Soft;
-            sun.useColorTemperature = true;
-            sun.colorTemperature = 4500f;
-            // the Lighting window's Sun Source, as in the Demo; the sky itself follows _SagaSunDirection, which the time of day sets
-            RenderSettings.sun = sun;
-            RenderSettings.skybox = AssetDatabase.LoadAssetAtPath<Material>(SettingsFolder + "/SagaSky.mat");
-
-            // re-captured by the time of day each time the sun steps, so reflections follow the sky's colour
-            var probe = new GameObject("Reflection Probe").AddComponent<ReflectionProbe>();
-            probe.mode = ReflectionProbeMode.Realtime;
-            probe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
-            probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.AllFacesAtOnce;
-            probe.resolution = 128;
-
-            var timeOfDay = skyObject.AddComponent<SagaTimeOfDay>();
-            Configure(timeOfDay, serialized =>
+            if (!demo.Import(Sample.ImportOptions.HideImportWindow))
             {
-                serialized.FindProperty("profile").objectReferenceValue = AssetDatabase.LoadAssetAtPath<SagaTimeOfDayProfile>(SettingsFolder + "/SagaTimeOfDayProfile.asset");
-                serialized.FindProperty("sunLight").objectReferenceValue = sun;
-                serialized.FindProperty("reflectionProbe").objectReferenceValue = probe;
-                serialized.FindProperty("hour").floatValue = 16f;
-            });
-        }
+                Debug.LogError("[SagaSceneCreator] The Demo sample failed to import.");
+                return null;
+            }
+            // the copied files have to be in the AssetDatabase before their GUIDs resolve
+            AssetDatabase.Refresh();
 
-        static void BuildVolume()
-        {
-            // global so post-processing and Saga's volume overrides apply wherever the camera goes
-            var volume = new GameObject("Global Volume").AddComponent<Volume>();
-            volume.isGlobal = true;
-            volume.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(SettingsFolder + "/SagaVolumeProfile.asset");
-        }
-
-        static void BuildSaveController(GameObject player)
-        {
-            var saveObject = new GameObject("SaveController");
-            // these hold scene references, which the player prefab can't carry, so they're wired here instead
-            Configure(saveObject.AddComponent<SaveController>(), serialized =>
-                serialized.FindProperty("travel").objectReferenceValue = player.GetComponentInChildren<PlayerTravel>(true));
-            Configure(saveObject.AddComponent<PlayerSaveable>(), serialized =>
-                serialized.FindProperty("player").objectReferenceValue = player.GetComponentInChildren<PlayerMotor>(true));
-            // left without a note catalog: that's game content, and the component warns about it on the first save that holds a note
-            saveObject.AddComponent<JournalSaveable>();
-        }
-
-        static void BuildGround()
-        {
-            // something to stand on, so the player doesn't fall out of the world on the first play; it takes the pipeline's default material
-            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "Ground";
-            ground.transform.localScale = new Vector3(10f, 1f, 10f);
-        }
-
-        // the fields are private and serialized, so they're set the way the Inspector sets them
-        static void Configure(Object component, Action<SerializedObject> edit)
-        {
-            var serialized = new SerializedObject(component);
-            edit(serialized);
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            templatePath = AssetDatabase.GUIDToAssetPath(TemplateGuid);
+            if (string.IsNullOrEmpty(templatePath)) Debug.LogError("[SagaSceneCreator] The Demo sample imported, but its Saga scene isn't in it.");
+            return templatePath;
         }
     }
 }

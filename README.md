@@ -12,7 +12,7 @@ Install it as a package (git URL, embedded under `Packages/`, or a local `file:`
 2. **Saga > Project Setup** (Project Settings > Saga). Fix each item marked Needs fixing; Optional items are for development builds.
 3. In a scene: **GameObject > Saga > Game UI** and **Player** for a level, **Main Menu UI** for the menu scene. References to the player and save controller fill themselves in at startup.
 4. To change a config for this game (tips, mixer, warmup traces), use **Create project copy** on the setup page and edit the copy.
-5. Optional content: Package Manager > Saga > **Samples**. **Demo** (scenes, props, example credits and notes, terrain) and **Material Library** (Saga/Standard materials and their textures, about 2 GB) import into `Assets/Samples/Saga/<version>/`. The Demo's scenes use the Material Library, so import both for them. The furnace test isn't a sample: Saga generates it into `Assets/Saga/Furnace`.
+5. New scene: **Saga > Create Scene...** (or **Create Saga Scene** on the setup page) copies the Demo scene, hierarchy and all, to a path you pick. Its assets come from the **Demo** sample (scenes, props, example credits and notes, terrain, and the Saga/Standard materials and textures they use, about 1.7 GB), which it imports into `Assets/Samples/Saga/<version>/` the first time. The sample can also be imported by hand from Package Manager > Saga > **Samples**. The furnace test isn't a sample: Saga generates it into `Assets/Saga/Furnace`.
 
 ### DLSS and FSR 2
 
@@ -33,7 +33,7 @@ An installed package is read-only. Saga writes nothing into itself at runtime; e
 
 Saga is developed as an embedded package (a git submodule under a game's `Packages/`), so its files are writable. Test scenes and media live in the separate **SagaTestbed** project, which references this same folder by path (`file:../../Vice/Packages/com.saltbox.saga`). After changing the UI or player setup in the testbed's scenes, run **Saga > Development > Save Prefabs From Open Scene** there and check the Console for dependencies outside the package.
 
-The samples are authored in the testbed under `Assets/Saga/Demo` and `Assets/Saga/Material Library`; **Saga > Development > Export Samples** copies them, `.meta` files included, into `Samples~`, which Unity never imports. Don't import Saga's own samples back into the testbed: the copies would carry the same GUIDs as the originals. Content in the samples must not reference anything outside the samples and the package; copy it in with new GUIDs instead.
+The samples are authored in the testbed under `Assets/Saga/Demo`; **Saga > Development > Export Samples** copies them, `.meta` files included, into `Samples~`, which Unity never imports. Don't import Saga's own samples back into the testbed: the copies would carry the same GUIDs as the originals. Content in the samples must not reference anything outside the samples and the package; copy it in with new GUIDs instead.
 
 The Demo sample includes assets from the LeartesStudios "Miami Vice City" Asset Store pack (the grass prefab's mesh and textures, and the steel material's textures). Asset Store licenses generally allow use in your own projects but not redistribution, so keep the Saga repo private while they're in it.
 
@@ -63,7 +63,7 @@ Code is grouped by feature: everything a feature owns (C#, shaders, editor code)
 | `Defaults/` | — | Fallback configs under `Resources/SagaDefaults` (audio, loading screen, shader warmup), the mixer, default controls, the UI click; a project's own copy under `Resources/Saga` wins |
 | `Prefabs/` | — | Game UI, main menu UI and player, saved from the testbed's scenes |
 | `UI/Glyphs/` | — | Control-prompt art (Kenney input prompts, CC0) and `SagaControlGlyphs`, which maps bindings to it |
-| `Samples~/` | — | Demo and Material Library, importable from Package Manager; exported from the testbed |
+| `Samples~/` | — | Demo, importable from Package Manager and imported by Saga > Create Scene; exported from the testbed |
 | `Docs~/` | — | Notes and plans; the `~` keeps Unity from importing them |
 
 `Saga.World` references `Saga.Rendering`; never the reverse. A world feature can use the core stack, but the core stack knows nothing about water or grass.

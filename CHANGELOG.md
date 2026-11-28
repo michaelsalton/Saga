@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4
+
+- One sample, Demo. The Material Library sample is gone: the 17 materials and their textures the Demo's scenes use moved into it with their GUIDs, and the materials nothing used (about 520 MB) were deleted.
+- Saga > Create Scene and the setup page's Create Saga Scene copy the Demo's Saga scene, importing the Demo sample first if it isn't in the project. The template GUID was stale and the template was never importable, so it failed everywhere before.
+
 ## 0.2.0 — 2026-11-26
 
 Targets Unity 7 (7000.0) with URP 17.7, Input System 7, Localization 2.0.

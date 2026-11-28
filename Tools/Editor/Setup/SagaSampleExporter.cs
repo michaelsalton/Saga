@@ -13,7 +13,6 @@ namespace Saga.Tools.Editor
         static readonly (string source, string sample)[] Samples =
         {
             ("Assets/Saga/Demo", "Demo"),
-            ("Assets/Saga/Material Library", "Material Library"),
         };
 
         [MenuItem("Saga/Development/Export Samples")]

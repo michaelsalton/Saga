@@ -171,7 +171,7 @@ namespace Saga.Tools.Editor
 
             EditorGUILayout.Space(12);
             EditorGUILayout.LabelField("Scene", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("Create Saga Scene makes a new scene with the game UI, player, camera, sun, sky, wind, volume and saving wired up. GameObject > Saga adds the game UI, the main menu UI or the player to the open scene.", MessageType.None);
+            EditorGUILayout.HelpBox("Create Saga Scene copies the Demo scene, importing the Demo sample first if it isn't in the project. GameObject > Saga adds the game UI, the main menu UI or the player to the open scene.", MessageType.None);
             // deferred out of the GUI pass: replacing the open scene and showing a modal dialog mid-layout breaks the layout stack
             if (GUILayout.Button("Create Saga Scene", GUILayout.Width(230))) EditorApplication.delayCall += SagaSceneCreator.CreateScene;
             EditorGUILayout.EndScrollView();
