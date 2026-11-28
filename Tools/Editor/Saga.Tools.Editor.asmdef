@@ -4,6 +4,7 @@
     "references": [
         "Saga.Rendering",
         "Saga.Gameplay",
+        "Saga.World",
         "Saga.UI",
         "Saga.UI.Menus",
         "Unity.Localization",

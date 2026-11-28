@@ -12,9 +12,9 @@ namespace Saga.Tools.Editor
     {
         const string PackageRoot = "Packages/com.saltbox.saga";
         const string PrefabFolder = PackageRoot + "/Prefabs";
-        const string GameUIPath = PrefabFolder + "/SagaGameUI.prefab";
-        const string MainMenuUIPath = PrefabFolder + "/SagaMainMenuUI.prefab";
-        const string PlayerPath = PrefabFolder + "/SagaPlayer.prefab";
+        internal const string GameUIPath = PrefabFolder + "/SagaGameUI.prefab";
+        internal const string MainMenuUIPath = PrefabFolder + "/SagaMainMenuUI.prefab";
+        internal const string PlayerPath = PrefabFolder + "/SagaPlayer.prefab";
 
         [MenuItem("GameObject/Saga/Game UI", false, 10)]
         static void AddGameUI(MenuCommand command) => AddToScene(GameUIPath, command);
@@ -27,17 +27,27 @@ namespace Saga.Tools.Editor
 
         static void AddToScene(string prefabPath, MenuCommand command)
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            if (prefab == null)
-            {
-                EditorUtility.DisplayDialog("Saga", $"{prefabPath} doesn't exist yet. In the Saga testbed, open the Saga scene and run Saga > Development > Save Prefabs From Open Scene.", "OK");
-                return;
-            }
-            // linked to the package's prefab, so a Saga update reaches every scene that uses it
-            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-            GameObjectUtility.SetParentAndAlign(instance, command.context as GameObject);
+            var prefab = Load(prefabPath);
+            if (prefab == null) return;
+            var instance = Instantiate(prefab, command.context as GameObject);
             Undo.RegisterCreatedObjectUndo(instance, $"Add {prefab.name}");
             Selection.activeObject = instance;
+        }
+
+        // null, with a dialog saying how to make it, while the prefab hasn't been saved into the package yet
+        internal static GameObject Load(string prefabPath)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null) EditorUtility.DisplayDialog("Saga", $"{prefabPath} doesn't exist yet. In the Saga testbed, open the Saga scene and run Saga > Development > Save Prefabs From Open Scene.", "OK");
+            return prefab;
+        }
+
+        internal static GameObject Instantiate(GameObject prefab, GameObject parent)
+        {
+            // linked to the package's prefab, so a Saga update reaches every scene that uses it
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            GameObjectUtility.SetParentAndAlign(instance, parent);
+            return instance;
         }
 
         // for Saga's own development: run in the testbed with the Saga scene (and then the MainMenu scene) open
