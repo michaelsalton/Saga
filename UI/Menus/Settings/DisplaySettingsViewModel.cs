@@ -69,6 +69,27 @@ namespace Saga.UI
         }
 
         [CreateProperty]
+        public int ColorFilter
+        {
+            get => settings.ColorFilter;
+            set => settings.ColorFilter = value;
+        }
+
+        [CreateProperty]
+        public float ColorFilterStrength
+        {
+            get => settings.ColorFilterStrength;
+            set => settings.ColorFilterStrength = value;
+        }
+
+        [CreateProperty]
+        public bool ReduceFlashing
+        {
+            get => settings.ReduceFlashing;
+            set => settings.ReduceFlashing = value;
+        }
+
+        [CreateProperty]
         public float UiScale
         {
             get => settings.UiScale;
@@ -107,6 +128,9 @@ namespace Saga.UI
                 nameof(GameSettings.VerticalSync) => nameof(VerticalSync),
                 nameof(GameSettings.Brightness) => nameof(Brightness),
                 nameof(GameSettings.UiScale) => nameof(UiScale),
+                nameof(GameSettings.ColorFilter) => nameof(ColorFilter),
+                nameof(GameSettings.ColorFilterStrength) => nameof(ColorFilterStrength),
+                nameof(GameSettings.ReduceFlashing) => nameof(ReduceFlashing),
                 _ => null,
             };
             if (property != null) propertyChanged?.Invoke(this, new BindablePropertyChangedEventArgs(property));

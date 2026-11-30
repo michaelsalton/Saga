@@ -4,6 +4,9 @@ using UnityEngine.UIElements;
 
 namespace Saga.UI
 {
+    // which screen edge menu panels sit against
+    public enum MenuSide { Right, Left }
+
     [RequireComponent(typeof(PanelRenderer))]
     [DisallowMultipleComponent]
     public class UIRoot : MonoBehaviour
@@ -16,8 +19,15 @@ namespace Saga.UI
         [SerializeField] InputActionAsset controls;
         // button art for those hints; without it every hint draws as a text keycap
         [SerializeField] ControlGlyphs glyphs;
+        // per UI, not per screen: every menu this root opens follows it, e.g. the main menu's settings on the left and the pause menu's on the right
+        [Tooltip("Screen edge every menu opened on this UI sits against, including sub-menus like Settings.")]
+        [SerializeField] MenuSide menuSide = MenuSide.Right;
+
+        // on the screen layer, where Components.uss mirrors every .menu panel to the left edge
+        public const string MenusLeftClass = "menus-left";
 
         PanelRenderer panelRenderer;
+        VisualElement screenLayer;
         PanelSettings runtimePanelSettings;
         Vector2Int authoredReferenceResolution;
         float scale = 1f;
@@ -79,7 +89,25 @@ namespace Saga.UI
             if (version == loadedVersion) return;
             loadedVersion = version;
             Hud.AttachLayer(root.Q("hud-layer"));
-            Screens.AttachLayer(root.Q("screen-layer"));
+            screenLayer = root.Q("screen-layer");
+            Screens.AttachLayer(screenLayer);
+            ApplyMenuSide();
         }
+
+        public MenuSide MenuSide
+        {
+            get => menuSide;
+            set
+            {
+                menuSide = value;
+                ApplyMenuSide();
+            }
+        }
+
+        // a rebuilt panel gets a fresh layer without the class, so this runs on every reload as well as on change
+        void ApplyMenuSide() => screenLayer?.EnableInClassList(MenusLeftClass, menuSide == MenuSide.Left);
+
+        // flipping it in the Inspector during Play mode moves the open menus straight away
+        void OnValidate() => ApplyMenuSide();
     }
 }

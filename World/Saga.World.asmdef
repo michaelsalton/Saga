@@ -5,6 +5,7 @@
         "Unity.Splines",
         "Unity.Mathematics",
         "Saga.Rendering",
+        "Saga.Audio",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime"
     ],

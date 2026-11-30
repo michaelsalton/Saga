@@ -68,6 +68,27 @@
     margin-left: var(--space-2);
 }
 
+/* UIRoot's Menu Side set to Left: every panel, and the text and actions in it, mirror to the left edge */
+.menus-left .menu {
+    align-items: flex-start;
+    padding-right: 0;
+    padding-left: var(--space-edge);
+}
+
+.menus-left .menu__title,
+.menus-left .menu-button {
+    -unity-text-align: middle-left;
+}
+
+.menus-left .menu__actions {
+    justify-content: flex-start;
+}
+
+.menus-left .menu__actions > .menu-button {
+    margin-left: 0;
+    margin-right: var(--space-2);
+}
+
 .menu-action {
     flex-direction: row;
     align-items: center;

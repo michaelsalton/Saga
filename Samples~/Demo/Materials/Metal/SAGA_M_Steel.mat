@@ -171,7 +171,7 @@ Material:
     - _RefractionModel: 0
     - _RenderQueueType: 1
     - _RequireSplitLighting: 0
-    - _Roughness: 0
+    - _Roughness: 1
     - _Saturation: 1
     - _SpecCutoffRough: 1
     - _SpecCutoffSmooth: 0.974

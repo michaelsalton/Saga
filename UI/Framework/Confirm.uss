@@ -7,6 +7,12 @@
     padding-right: 0;
 }
 
+/* a confirmation stays centred whichever side the menus are on */
+.menus-left .confirm > .menu {
+    align-items: center;
+    padding-left: 0;
+}
+
 .confirm .menu__panel {
     width: 720px;
     background-color: var(--color-surface);

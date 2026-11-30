@@ -82,6 +82,20 @@ MonoBehaviour:
   m_Active: 1
   blurShader: {fileID: 4800000, guid: bc15e4dbcba46a54aadd99474603525d, type: 3}
   levels: 4
+--- !u!114 &-836653446168976740
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f2ba8fc5943453086367f6aaa55a0b8, type: 3}
+  m_Name: ColorVisionRenderFeature
+  m_EditorClassIdentifier: Saga.Rendering::Saga.Rendering.ColorVisionRenderFeature
+  m_Active: 1
+  colorVisionShader: {fileID: 4800000, guid: b91be961701441c6b69d41a943068396, type: 3}
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -111,7 +125,8 @@ MonoBehaviour:
   - {fileID: -127190023105050730}
   - {fileID: -12131599934528438}
   - {fileID: 3763711887171510594}
-  m_RendererFeatureMap: 3bc2717937d301899687d90d59213cfe4a6458c75fe6d4ff42e1c53705643b34l
+  - {fileID: -836653446168976740}
+  m_RendererFeatureMap: 3bc2717937d301899687d90d59213cfe4a6458c75fe6d4ff42e1c53705643b349ce2fd9c1f9c63f4l
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 18d39981fff4528449373c39eb9b9631, type: 2}
   m_AssetVersion: 3

@@ -24,6 +24,8 @@ namespace Saga.Gameplay
 
         // explicit spring steps blow up when a step is long relative to the spring's period
         const float MaximumStep = 1f / 120f;
+        // a quarter of the dip with Reduce Flashing and Shake on
+        const float ReducedKickScale = 0.25f;
 
         PlayerMotor motor;
         float offset;
@@ -44,7 +46,9 @@ namespace Saga.Gameplay
         {
             if (impactSpeed < minimumImpactSpeed) return;
             // a kick to velocity, not to offset, so the dip starts at zero and grows instead of teleporting the eye down
-            velocity -= Mathf.Min(impactSpeed, maximumImpactSpeed) * impactKick;
+            // Reduce Flashing and Shake keeps a hint of the landing, so it still reads, without the jolt
+            float kick = GameSettings.Current.ReduceFlashing ? impactKick * ReducedKickScale : impactKick;
+            velocity -= Mathf.Min(impactSpeed, maximumImpactSpeed) * kick;
         }
 
         public Vector3 Tick(float deltaTime)

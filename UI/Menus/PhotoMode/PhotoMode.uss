@@ -1,0 +1,27 @@
+/* no blur behind photo mode, so the panel carries its own backing to stay readable over the picture */
+.photo-mode .menu__panel {
+    background-color: rgba(0, 0, 0, 0.65);
+}
+
+/* camera mode: what the controls do, along the bottom edge */
+.photo-mode__hints {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 48px;
+    padding: 0 var(--space-edge);
+    font-size: 20px;
+    color: var(--color-text-dim);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.photo-mode__toast {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 48px;
+    font-size: var(--font-size-body);
+    color: var(--color-text);
+    -unity-text-align: middle-center;
+}

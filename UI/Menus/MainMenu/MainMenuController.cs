@@ -28,6 +28,9 @@ namespace Saga.UI
         [SerializeField] Credits credits;
         [SerializeField] VisualTreeAsset creditsTemplate;
         [SerializeField] float creditsPixelsPerSecond = 60f;
+        [Header("Startup")]
+        [Tooltip("Logos, title cards and disclaimers shown before the main menu, once per session. Empty goes straight to the menu.")]
+        [SerializeField] StartupSequence startupSequence;
 
         MainMenuScreen mainMenu;
         SaveSlotScreen loadScreen;
@@ -49,6 +52,8 @@ namespace Saga.UI
             // Start, not Awake: UIRoot copies its panel settings in its own Awake, and the order between the two isn't fixed
             uiRoot.Scale = GameSettings.Current.UiScale;
             uiRoot.Screens.Push(mainMenu);
+            // on top of the menu, so closing it uncovers the menu with focus already on its default button
+            if (StartupScreen.ShouldPlay(startupSequence)) uiRoot.Screens.Push(new StartupScreen(startupSequence));
         }
 
         void OnContinue()

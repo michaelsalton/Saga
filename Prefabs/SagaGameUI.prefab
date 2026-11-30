@@ -22,6 +22,7 @@ GameObject:
   - component: {fileID: 1281551607176840822}
   - component: {fileID: 7737958843445005739}
   - component: {fileID: 4637635446480692821}
+  - component: {fileID: 2679435939628405013}
   m_Layer: 0
   m_Name: SagaGameUI
   m_TagString: Untagged
@@ -241,6 +242,20 @@ MonoBehaviour:
   controls: {fileID: -944628639613478452, guid: 530229edee113284c8cd541c17072839, type: 3}
   uiRoot: {fileID: 4508920725545124546}
   gameMenuTemplate: {fileID: 9197481963319205126, guid: 070674ffaa5e4fe9868ede06c85146bd, type: 3}
+--- !u!114 &2679435939628405013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8459363194922967067}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0787ec89606b4e4c85d230d4c6b55339, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Saga.UI.Menus::Saga.UI.ObjectInspector
+  uiRoot: {fileID: 4508920725545124546}
+  interactor: {fileID: 0}
 --- !u!114 &1489993914211198571
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -16,3 +16,5 @@ MonoBehaviour:
   title: A strange image
   body: Curiouser and curiouser
   image: {fileID: 2800000, guid: 662bf3045956406695bdd8e5f9c261ef, type: 3}
+  glossaryEntries:
+  - {fileID: 11400000, guid: a9fe24abee954f68ae30a48c2b3d1d34, type: 2}

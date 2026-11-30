@@ -8,8 +8,8 @@ namespace Saga.Gameplay
     public static class GraphicsQuality
     {
         public const int TierCount = 4;
-        // above any scene volume, so a level's own exposure can't silently cancel the player's choice
-        const float BrightnessVolumePriority = 1000f;
+        // above any scene volume, so a level's own exposure or shadow settings can't silently cancel the player's choice
+        const float SettingsVolumePriority = 1000f;
 
         // how many top mips are never uploaded: 2 = quarter size, 1 = half, 0 = full
         static readonly int[] MipmapLimits = { 2, 1, 0, 0 };
@@ -30,6 +30,7 @@ namespace Saga.Gameplay
         static ScreenSpaceAmbientOcclusion ambientOcclusion;
         static bool ambientOcclusionWasActive;
         static ColorAdjustments colorAdjustments;
+        static ShadowsVolumeOverride shadows;
 
         public static void ApplyTextureQuality(int tier)
         {
@@ -44,11 +45,15 @@ namespace Saga.Gameplay
 
         public static void ApplyShadowQuality(int tier)
         {
+            tier = Mathf.Clamp(tier, 0, TierCount - 1);
+            // URP 17.7 moved distance and cascades to a volume component; setting them on the asset does nothing any more
+            if (shadows == null) CreateSettingsVolume();
+            shadows.maxShadowDistance.value = ShadowDistances[tier];
+            shadows.cascadeCount.value = ShadowCascadeCounts[tier];
+
+            // shadow map resolution is still the asset's
             var pipeline = RuntimePipelineAsset();
             if (pipeline == null) return;
-            tier = Mathf.Clamp(tier, 0, TierCount - 1);
-            pipeline.shadowDistance = ShadowDistances[tier];
-            pipeline.shadowCascadeCount = ShadowCascadeCounts[tier];
             pipeline.mainLightShadowmapResolution = MainLightShadowResolutions[tier];
             pipeline.additionalLightsShadowmapResolution = AdditionalLightShadowResolutions[tier];
         }
@@ -79,7 +84,7 @@ namespace Saga.Gameplay
 
         public static void ApplyBrightness(float exposure)
         {
-            if (colorAdjustments == null) CreateBrightnessVolume();
+            if (colorAdjustments == null) CreateSettingsVolume();
             colorAdjustments.postExposure.value = exposure;
         }
 
@@ -120,19 +125,24 @@ namespace Saga.Gameplay
             return null;
         }
 
-        static void CreateBrightnessVolume()
+        // one global volume for every setting that URP now reads from volumes: brightness and shadows
+        static void CreateSettingsVolume()
         {
             // built in memory, so no profile asset in the project ever gets edited
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             colorAdjustments = profile.Add<ColorAdjustments>();
             colorAdjustments.postExposure.overrideState = true;
+            shadows = profile.Add<ShadowsVolumeOverride>();
+            shadows.maxShadowDistance.overrideState = true;
+            shadows.cascadeCount.overrideState = true;
+            // the splits stay whatever the scene or URP's defaults say; only the count is the player's
 
             // Default layer, which the camera's volume mask includes
-            var volumeObject = new GameObject("Brightness Volume");
+            var volumeObject = new GameObject("Settings Volume");
             Object.DontDestroyOnLoad(volumeObject);
             var volume = volumeObject.AddComponent<Volume>();
             volume.isGlobal = true;
-            volume.priority = BrightnessVolumePriority;
+            volume.priority = SettingsVolumePriority;
             volume.sharedProfile = profile;
         }
 

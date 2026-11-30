@@ -8,7 +8,7 @@ namespace Saga.UI
     {
         readonly Button loadButton;
 
-        public PauseScreen(VisualTreeAsset template, UIScreen settingsScreen, UIScreen creditsScreen, UIScreen saveScreen, UIScreen loadScreen, Action quitToMenu) : base(template)
+        public PauseScreen(VisualTreeAsset template, UIScreen settingsScreen, UIScreen creditsScreen, UIScreen saveScreen, UIScreen loadScreen, UIScreen photoScreen, Action quitToMenu) : base(template)
         {
             Root.Q<Button>("resume").clicked += Close;
             // no save controller or template, no slot screen; the button goes rather than opening nothing
@@ -18,6 +18,10 @@ namespace Saga.UI
             loadButton = Root.Q<Button>("load");
             if (loadScreen != null) loadButton.clicked += () => Open(loadScreen);
             else loadButton.style.display = DisplayStyle.None;
+            // turned off on the PauseController, no photo mode; the button goes rather than opening nothing
+            var photoButton = Root.Q<Button>("photo");
+            if (photoScreen != null) photoButton.clicked += () => Open(photoScreen);
+            else photoButton.style.display = DisplayStyle.None;
             Root.Q<Button>("settings").clicked += () => Open(settingsScreen);
             // no credits asset, no screen; the button goes rather than opening nothing
             var creditsButton = Root.Q<Button>("credits");

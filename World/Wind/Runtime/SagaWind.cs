@@ -85,8 +85,29 @@ namespace Saga.World
         double gustOffsetX, gustOffsetZ;
         double lastTime;
 
+        // the scene's wind, for code that needs it on the CPU (ambience); the last one enabled wins, as with the shader globals
+        public static SagaWind Current { get; private set; }
+
+        public float Strength => strength;
+
+        // with domain reload off, a destroyed wind from the last Play session would still be here
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => Current = null;
+
+        // a C# copy of SagaWindGustAt in Wind.hlsl: 0 in a lull, 2 in a gust, 1 on average, so sound follows the same gusts the grass shows
+        public float GustAt(Vector3 position)
+        {
+            float scale = Mathf.Max(gustScale, 0.01f);
+            var uv = new Vector2((position.x - (float)gustOffsetX) / scale, (position.z - (float)gustOffsetZ) / scale);
+            float noise = WindNoise.Fbm(uv, 2, 0.5f) * 0.5f + 0.5f;
+            // fBm clusters tightly around 0.5, so it's stretched the same way the shader stretches it
+            float gust01 = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.35f, 0.65f, noise));
+            return Mathf.Lerp(1f, gust01 * 2f, gustiness);
+        }
+
         void OnEnable()
         {
+            Current = this;
             lastTime = Now();
             // the first frame has no past, so it reports no motion rather than a jump from wherever the globals were left
             hasPublished = false;
@@ -98,6 +119,7 @@ namespace Saga.World
 
         void OnDisable()
         {
+            if (Current == this) Current = null;
 #if UNITY_EDITOR
             EditorApplication.update -= EditorTick;
 #endif

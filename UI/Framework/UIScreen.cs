@@ -17,6 +17,8 @@ namespace Saga.UI
         public virtual bool BlocksGameplayInput => true;
         // an opaque screen covers the scene, so effects drawn on the scene behind it are wasted
         public virtual bool HidesScene => false;
+        // a screen drawn over the game is blurred behind by default; one that is about looking at the game, like photo mode, turns it off
+        public virtual bool BlursScene => true;
         // true while the screen is listening for a raw press, e.g. a rebind, so menu shortcuts must leave it alone
         public virtual bool IsCapturingInput => false;
         // drawn over the screen below instead of replacing it; that screen stays visible but disabled, e.g. behind a confirmation

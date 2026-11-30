@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3afa39556d51490c8a1de3529ad9e670, type: 3}
+  m_Name: DemoStartup
+  m_EditorClassIdentifier: 
+  fadeSeconds: 0.75
+  leadInSeconds: 0.5
+  playInEditor: 1
+  cards:
+  - kind: 1
+    firstLaunchOnly: 1
+    image: {fileID: 0}
+    heading: Brightness
+    body: Adjust until the left square is barely visible.
+    holdSeconds: 3
+    waitForPress: 0
+    prompt: 
+    sound: {fileID: 0}
+    skippable: 0
+    background: {r: 0, g: 0, b: 0, a: 1}
+  - kind: 2
+    firstLaunchOnly: 1
+    image: {fileID: 0}
+    heading: Subtitles
+    body: Show subtitles for dialogue? You can change this later in Settings.
+    holdSeconds: 3
+    waitForPress: 0
+    prompt: 
+    sound: {fileID: 0}
+    skippable: 0
+    background: {r: 0, g: 0, b: 0, a: 1}
+  - image: {fileID: 0}
+    heading: Saltbox
+    body: 
+    holdSeconds: 2.5
+    waitForPress: 0
+    skippable: 1
+    background: {r: 0, g: 0, b: 0, a: 1}
+  - image: {fileID: 0}
+    heading: Saga
+    body: 
+    holdSeconds: 2.5
+    waitForPress: 0
+    skippable: 1
+    background: {r: 0, g: 0, b: 0, a: 1}
+  - image: {fileID: 0}
+    heading: Disclaimer
+    body: This is a work of fiction. Any resemblance to real people, places or events is coincidental.
+    holdSeconds: 3
+    waitForPress: 1
+    skippable: 1
+    background: {r: 0, g: 0, b: 0, a: 1}

@@ -28,5 +28,22 @@ namespace Saga.Tools.Editor
         // the journal resets when Play starts, so collecting in Edit mode would be thrown away
         [MenuItem(MenuPath, validate = true)]
         static bool CanCollectAllNotes() => Application.isPlaying;
+
+        const string GlossaryMenuPath = "Saga/Debug/Unlock All Glossary Entries";
+
+        [MenuItem(GlossaryMenuPath)]
+        static void UnlockAllGlossaryEntries()
+        {
+            int added = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:GlossaryEntry"))
+            {
+                var entry = AssetDatabase.LoadAssetAtPath<GlossaryEntry>(AssetDatabase.GUIDToAssetPath(guid));
+                if (Glossary.UnlockAndNotify(entry)) added++;
+            }
+            Debug.Log($"[JournalDebugMenu] Unlocked {added} new glossary entries.");
+        }
+
+        [MenuItem(GlossaryMenuPath, validate = true)]
+        static bool CanUnlockAllGlossaryEntries() => Application.isPlaying;
     }
 }

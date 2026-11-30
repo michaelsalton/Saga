@@ -415,6 +415,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Vice.UI::Vice.UI.UIRoot
   controls: {fileID: -944628639613478452, guid: 530229edee113284c8cd541c17072839, type: 3}
   glyphs: {fileID: 11400000, guid: 7f703270b726bca4381c05e87f63069d, type: 2}
+  menuSide: 1
 --- !u!1931382934 &1638318105
 PanelRenderer:
   m_ObjectHideFlags: 0
@@ -503,6 +504,7 @@ MonoBehaviour:
   credits: {fileID: 11400000, guid: 57563b01129f9b2418ecf324be5cadaf, type: 2}
   creditsTemplate: {fileID: 9197481963319205126, guid: a4f15a777fb2e88419b5ec93bc77a3e7, type: 3}
   creditsPixelsPerSecond: 60
+  startupSequence: {fileID: 11400000, guid: 2f54d441b0004674b17559bbe52648f5, type: 2}
 --- !u!1 &1807506784
 GameObject:
   m_ObjectHideFlags: 0

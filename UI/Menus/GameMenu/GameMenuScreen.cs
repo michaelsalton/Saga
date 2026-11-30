@@ -11,25 +11,37 @@ namespace Saga.UI
         readonly InputAction previousTabAction;
         readonly InputAction nextTabAction;
         readonly InputAction scrollAction;
-        readonly JournalTab notesTab;
-        readonly JournalTab imagesTab;
+        readonly JournalTab journalTab;
+        readonly JournalTab glossaryTab;
         // where focus was in each tab, so switching away and back lands on the same item
         readonly Dictionary<MenuTab, Focusable> lastFocusedInTab = new();
 
         public override bool HidesScene => true;
         protected override Focusable DefaultFocus => FocusTarget(tabs.SelectedTab);
 
-        public GameMenuScreen(VisualTreeAsset template, InputAction previousTabAction, InputAction nextTabAction, InputAction scrollAction) : base(template)
+        public GameMenuScreen(VisualTreeAsset template, InputAction previousTabAction, InputAction nextTabAction, InputAction scrollAction, IReadOnlyList<string> journalCategories, IReadOnlyList<string> glossaryCategories) : base(template)
         {
             this.previousTabAction = previousTabAction;
             this.nextTabAction = nextTabAction;
             this.scrollAction = scrollAction;
             tabs = Root.Q<MenuTabs>();
-            var notes = Root.Q<MenuTab>("notes");
-            var images = Root.Q<MenuTab>("images");
+            var journal = Root.Q<MenuTab>("journal");
+            var glossary = Root.Q<MenuTab>("glossary");
+            var notes = new JournalTab.Source
+            {
+                Entries = () => Journal.Collected,
+                IsSeen = entry => Journal.IsSeen((NoteAsset)entry),
+                MarkSeen = entry => Journal.MarkSeen((NoteAsset)entry),
+            };
+            var terms = new JournalTab.Source
+            {
+                Entries = () => Glossary.Unlocked,
+                IsSeen = entry => Glossary.IsSeen((GlossaryEntry)entry),
+                MarkSeen = entry => Glossary.MarkSeen((GlossaryEntry)entry),
+            };
             // a hidden tab's page still ticks, so each one checks it's the tab on screen before reading the stick
-            notesTab = new JournalTab(notes, NoteAsset.Kind.Note, scrollAction, () => Stack?.Top == this && tabs.SelectedTab == notes);
-            imagesTab = new JournalTab(images, NoteAsset.Kind.Image, scrollAction, () => Stack?.Top == this && tabs.SelectedTab == images);
+            journalTab = new JournalTab(journal, notes, journalCategories, scrollAction, () => Stack?.Top == this && tabs.SelectedTab == journal);
+            glossaryTab = new JournalTab(glossary, terms, glossaryCategories, scrollAction, () => Stack?.Top == this && tabs.SelectedTab == glossary);
             Root.Q<Button>("resume").clicked += Close;
             tabs.SelectedIndexChanged += OnSelectedIndexChanged;
             // recorded on every focus instead of at switch time, so it doesn't matter whether hiding a tab drops focus first
@@ -44,8 +56,8 @@ namespace Saga.UI
             nextTabAction.Enable();
             scrollAction.Enable();
             // before Show schedules focus, so the default-focus entry exists by the time focus looks for it
-            notesTab.Fill();
-            imagesTab.Fill();
+            journalTab.Fill();
+            glossaryTab.Fill();
         }
 
         // the next open starts on the first tab at its default, not wherever this visit ended

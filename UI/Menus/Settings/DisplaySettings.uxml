@@ -44,6 +44,26 @@
                 <ui:DataBinding property="value" data-source-path="UiScale" binding-mode="TwoWay" />
             </Bindings>
         </saga:SettingsSlider>
+        <saga:SettingsStepper>
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="display.color_filter" />
+                <!-- order must match Saga.Rendering.ColorVisionMode -->
+                <UnityEngine.Localization.LocalizedStringList property="Choices" table="SagaUI" entry="display.color_filter_options" />
+                <ui:DataBinding property="value" data-source-path="ColorFilter" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsStepper>
+        <saga:SettingsSlider low-value="0" high-value="1" step="0.1" format="0%">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="display.color_filter_strength" />
+                <ui:DataBinding property="value" data-source-path="ColorFilterStrength" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsSlider>
+        <saga:SettingsToggle>
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="display.reduce_flashing" />
+                <ui:DataBinding property="value" data-source-path="ReduceFlashing" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsToggle>
         <ui:Instance template="SettingsActions" />
     </saga:MenuPanel>
 </ui:UXML>

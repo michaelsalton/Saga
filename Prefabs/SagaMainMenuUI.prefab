@@ -110,6 +110,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Vice.UI::Vice.UI.UIRoot
   controls: {fileID: -944628639613478452, guid: 530229edee113284c8cd541c17072839, type: 3}
   glyphs: {fileID: 11400000, guid: 7f703270b726bca4381c05e87f63069d, type: 2}
+  menuSide: 1
 --- !u!114 &3560299295959797347
 MonoBehaviour:
   m_ObjectHideFlags: 0

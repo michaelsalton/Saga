@@ -315,19 +315,19 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 3986749808710
-    m_Localized: Notes
+    m_Localized: Journal
     m_Metadata:
       m_Items: []
   - m_Id: 3986749808711
-    m_Localized: Images
+    m_Localized: Glossary
     m_Metadata:
       m_Items: []
   - m_Id: 3986749808712
-    m_Localized: No notes yet
+    m_Localized: No journal entries yet
     m_Metadata:
       m_Items: []
   - m_Id: 3986749808713
-    m_Localized: No images yet
+    m_Localized: No glossary entries yet
     m_Metadata:
       m_Items: []
   - m_Id: 3986749808714
@@ -416,6 +416,114 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 28940614656003
     m_Localized: DLSS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656004
+    m_Localized: Select an entry to read
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656005
+    m_Localized: Press any button to continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656006
+    m_Localized: New glossary entry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656007
+    m_Localized: Photo Mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656008
+    m_Localized: Photo Mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656009
+    m_Localized: Field of View
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656010
+    m_Localized: Roll
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656011
+    m_Localized: Exposure
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656012
+    m_Localized: Contrast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656013
+    m_Localized: Saturation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656014
+    m_Localized: Vignette
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656015
+    m_Localized: Depth of Field
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656016
+    m_Localized: Focus Distance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656017
+    m_Localized: Aperture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656018
+    m_Localized: Time of Day
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656019
+    m_Localized: Resolution
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656020
+    m_Localized: Take Photo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656021
+    m_Localized: Hide Panel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656022
+    m_Localized: Open Photos Folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656023
+    m_Localized: Photo saved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656024
+    m_Localized: 'Right mouse or right stick: look   WASD or left stick: move   Q/E or triggers: down/up   Space or A: take photo   Tab or Y: show panel'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656025
+    m_Localized: Colour Filter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656026
+    m_Localized: Off,Protanopia,Deuteranopia,Tritanopia
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656027
+    m_Localized: Filter Strength
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656028
+    m_Localized: Reduce Flashing and Shake
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656029
+    m_Localized: 'Drag or stick: turn   Scroll or triggers: zoom   Esc or B: put down'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656030
+    m_Localized: 'Found: {0}. Added to your journal.'
     m_Metadata:
       m_Items: []
   references:

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Runtime.CompilerServices;
 using Saga.Audio;
+using Saga.Rendering;
 using Unity.Properties;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -30,6 +31,12 @@ namespace Saga.Gameplay
         [SerializeField] float brightness;
         // multiplier on the size of every UI element
         [SerializeField] float uiScale = 1f;
+        // 0 Off, 1 Protanopia, 2 Deuteranopia, 3 Tritanopia, as ColorVisionMode; an int for the stepper-binding reason below
+        [SerializeField] int colorFilter;
+        // 0..1 between the untouched image and the full correction
+        [SerializeField] float colorFilterStrength = 1f;
+        // flashing lights and camera jolts are toned down; effects that flash or shake read it
+        [SerializeField] bool reduceFlashing;
         // tiers, 0 Low to 3 Ultra; ints rather than an enum because binding can't convert enum to the stepper's index
         [SerializeField] int textureQuality = 3;
         [SerializeField] int shadowQuality = 2;
@@ -103,6 +110,28 @@ namespace Saga.Gameplay
         {
             get => brightness;
             set { if (Set(ref brightness, value)) GraphicsQuality.ApplyBrightness(brightness); }
+        }
+
+        [CreateProperty]
+        public int ColorFilter
+        {
+            get => colorFilter;
+            set { if (Set(ref colorFilter, value)) ApplyColorFilter(); }
+        }
+
+        [CreateProperty]
+        public float ColorFilterStrength
+        {
+            get => colorFilterStrength;
+            set { if (Set(ref colorFilterStrength, value)) ApplyColorFilter(); }
+        }
+
+        // stored here, read by the effects themselves (LandingDip, and any flash or shake a game adds)
+        [CreateProperty]
+        public bool ReduceFlashing
+        {
+            get => reduceFlashing;
+            set => Set(ref reduceFlashing, value);
         }
 
         // stored here, applied by the UI: the panel it scales belongs to the UI layer
@@ -291,6 +320,7 @@ namespace Saga.Gameplay
             GraphicsQuality.ApplyShadowQuality(settings.shadowQuality);
             GraphicsQuality.ApplyAmbientOcclusion(settings.ambientOcclusion);
             GraphicsQuality.ApplyBrightness(settings.brightness);
+            settings.ApplyColorFilter();
             GraphicsQuality.ApplyRenderScale(settings.renderScale);
             GraphicsQuality.ApplyUpscaler(settings.upscaler);
             return settings;
@@ -339,6 +369,9 @@ namespace Saga.Gameplay
             MaxFrameRate = source.maxFrameRate;
             Brightness = source.brightness;
             UiScale = source.uiScale;
+            ColorFilter = source.colorFilter;
+            ColorFilterStrength = source.colorFilterStrength;
+            ReduceFlashing = source.reduceFlashing;
             TextureQuality = source.textureQuality;
             ShadowQuality = source.shadowQuality;
             AmbientOcclusion = source.ambientOcclusion;
@@ -382,6 +415,12 @@ namespace Saga.Gameplay
         {
             if (resolution.x <= 0 || resolution.y <= 0) return;
             Screen.SetResolution(resolution.x, resolution.y, windowMode);
+        }
+
+        void ApplyColorFilter()
+        {
+            ColorVision.Mode = (ColorVisionMode)Mathf.Clamp(colorFilter, 0, 3);
+            ColorVision.Strength = Mathf.Clamp01(colorFilterStrength);
         }
 
         void ApplyVerticalSync() => QualitySettings.vSyncCount = verticalSync ? 1 : 0;

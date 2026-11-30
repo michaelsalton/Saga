@@ -35,13 +35,124 @@
     flex-shrink: 0;
 }
 
-.journal__list .menu-button {
+/* category headers: plain text over their cards, the chevron in the left gutter */
+.journal__list .journal__category {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+    padding-left: 40px;
     padding-right: 24px;
+    -unity-font-style: bold;
+}
+
+.journal__category-items {
+    margin-bottom: var(--space-2);
+}
+
+/* entries are cards: a thin outline on a faint tint, icon on the left, text after it; they drop .menu-button and .unity-button in code */
+.journal__entry {
+    flex-direction: row;
+    align-items: center;
+    min-height: 80px;
+    margin: 0 0 var(--space-1) 0;
+    padding: var(--space-1) 40px var(--space-1) 104px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.22);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    background-color: rgba(255, 255, 255, 0.04);
+    font-size: var(--font-size-body);
+    color: var(--color-text);
+    -unity-text-align: middle-left;
+    white-space: normal;
+    transition-property: border-color, background-color;
+    transition-duration: 0.08s;
+}
+
+/* highlighted the way menu buttons are: focus for a gamepad, hover instead while the mouse drives */
+.journal__entry:focus {
+    border-color: rgba(255, 255, 255, 0.6);
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.pointer-mode .journal__entry:focus {
+    border-color: rgba(255, 255, 255, 0.22);
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.pointer-mode .journal__entry:hover {
+    border-color: rgba(255, 255, 255, 0.6);
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* the open entry; doubled classes so it outranks the focus and hover rules above */
+.journal__entry.journal__entry--selected,
+.pointer-mode .journal__entry.journal__entry--selected {
+    border-color: var(--color-text);
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.journal__entry-icon {
+    position: absolute;
+    left: 32px;
+    top: 50%;
+    width: 40px;
+    height: 40px;
+    margin-top: -20px;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: rgba(255, 255, 255, 0.5);
+}
+
+.journal__entry-icon--note {
+    background-image: url("Icons/JournalNote.png");
+}
+
+.journal__entry-icon--image {
+    background-image: url("Icons/JournalImage.png");
+}
+
+.journal__entry-icon--term {
+    background-image: url("Icons/JournalTerm.png");
+}
+
+/* a square with two borders, turned to point right when folded and down when open */
+.journal__chevron {
+    position: absolute;
+    left: var(--space-1);
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    margin-top: -6px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-color: var(--color-text-dim);
+    rotate: -45deg;
+    transition-property: rotate;
+    transition-duration: 0.12s;
+}
+
+.journal__category--expanded .journal__chevron {
+    rotate: 45deg;
+    margin-top: -8px;
+}
+
+/* follows the header text's colour: bright on focus, and with a mouse, bright on hover instead (same order as .menu-button) */
+.journal__category:focus .journal__chevron {
+    border-color: var(--color-text);
+}
+
+.pointer-mode .journal__category:focus .journal__chevron {
+    border-color: var(--color-text-dim);
+}
+
+.pointer-mode .journal__category:hover .journal__chevron {
+    border-color: var(--color-text);
 }
 
 .journal__new-dot {
     position: absolute;
-    right: var(--space-1);
+    right: var(--space-2);
     top: 50%;
     width: 8px;
     height: 8px;
@@ -56,6 +167,13 @@
 
 .journal__entry--new .journal__new-dot {
     display: flex;
+}
+
+.journal__placeholder {
+    flex-grow: 1;
+    -unity-text-align: middle-center;
+    font-size: var(--font-size-body);
+    color: var(--color-text-dim);
 }
 
 .journal__reader {

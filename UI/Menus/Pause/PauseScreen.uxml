@@ -18,6 +18,11 @@
                 <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="menu.load_game" />
             </Bindings>
         </saga:MenuButton>
+        <saga:MenuButton name="photo">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="pause.photo_mode" />
+            </Bindings>
+        </saga:MenuButton>
         <saga:MenuButton name="settings">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="menu.settings" />

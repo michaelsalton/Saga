@@ -34,6 +34,25 @@ namespace Saga.Tools.Editor
             ("pause.quit_confirm_title", "Quit to menu?"),
             ("pause.quit_confirm_body", "Progress since your last save will be lost."),
 
+            ("pause.photo_mode", "Photo Mode"),
+            ("photo.title", "Photo Mode"),
+            ("photo.fov", "Field of View"),
+            ("photo.roll", "Roll"),
+            ("photo.exposure", "Exposure"),
+            ("photo.contrast", "Contrast"),
+            ("photo.saturation", "Saturation"),
+            ("photo.vignette", "Vignette"),
+            ("photo.depth_of_field", "Depth of Field"),
+            ("photo.focus_distance", "Focus Distance"),
+            ("photo.aperture", "Aperture"),
+            ("photo.time_of_day", "Time of Day"),
+            ("photo.resolution", "Resolution"),
+            ("photo.take", "Take Photo"),
+            ("photo.hide_panel", "Hide Panel"),
+            ("photo.open_folder", "Open Photos Folder"),
+            ("photo.saved", "Photo saved"),
+            ("photo.camera_hints", "Right mouse or right stick: look   WASD or left stick: move   Q/E or triggers: down/up   Space or A: take photo   Tab or Y: show panel"),
+
             ("settings.display", "Display"),
             ("settings.graphics", "Graphics"),
             ("settings.controls", "Controls"),
@@ -49,6 +68,10 @@ namespace Saga.Tools.Editor
             ("display.unlimited", "Unlimited"),
             ("display.brightness", "Brightness"),
             ("display.ui_scale", "UI Scale"),
+            ("display.color_filter", "Colour Filter"),
+            ("display.color_filter_options", "Off,Protanopia,Deuteranopia,Tritanopia"),
+            ("display.color_filter_strength", "Filter Strength"),
+            ("display.reduce_flashing", "Reduce Flashing and Shake"),
 
             ("graphics.texture_quality", "Texture Quality"),
             ("graphics.shadow_quality", "Shadow Quality"),
@@ -108,14 +131,18 @@ namespace Saga.Tools.Editor
             ("action.GameMenu", "Game Menu"),
             ("action.Torch", "Torch"),
 
-            ("game_menu.notes", "Notes"),
-            ("game_menu.images", "Images"),
-            ("game_menu.no_notes", "No notes yet"),
-            ("game_menu.no_images", "No images yet"),
+            ("game_menu.journal", "Journal"),
+            ("game_menu.glossary", "Glossary"),
+            ("game_menu.no_journal", "No journal entries yet"),
+            ("game_menu.no_glossary", "No glossary entries yet"),
             ("game_menu.switch_tab", "Switch tab"),
             ("journal.untitled", "Untitled"),
+            ("inspect.hints", "Drag or stick: turn   Scroll or triggers: zoom   Esc or B: put down"),
+            ("inspect.found", "Found: {0}. Added to your journal."),
+            ("journal.select_entry", "Select an entry to read"),
 
             ("loading.continue", "Press any button to continue"),
+            ("startup.continue", "Press any button to continue"),
 
             ("saves.save_title", "Save Game"),
             ("saves.empty", "Empty"),
@@ -128,6 +155,7 @@ namespace Saga.Tools.Editor
 
             ("notify.game_saved", "Game saved"),
             ("notify.item_collected", "Item collected"),
+            ("notify.glossary_entry", "New glossary entry"),
         };
 
         // for the setup page: how many of Saga's keys the English table lacks; -1 when there's no table to check

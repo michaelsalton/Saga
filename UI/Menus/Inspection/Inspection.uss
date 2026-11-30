@@ -1,0 +1,40 @@
+/* the inspection camera draws the dark backdrop and the object; this layer only carries the text */
+.inspection__title {
+    position: absolute;
+    left: var(--space-edge);
+    top: 96px;
+    font-size: var(--font-size-title);
+    color: var(--color-text);
+}
+
+.inspection__description {
+    position: absolute;
+    left: var(--space-edge);
+    top: 168px;
+    max-width: 640px;
+    font-size: var(--font-size-body);
+    color: var(--color-text-dim);
+    white-space: normal;
+}
+
+.inspection__found {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 160px;
+    font-size: var(--font-size-body);
+    color: var(--color-text);
+    -unity-text-align: middle-center;
+}
+
+.inspection__hints {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 48px;
+    padding: 0 var(--space-edge);
+    font-size: 20px;
+    color: var(--color-text-dim);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}

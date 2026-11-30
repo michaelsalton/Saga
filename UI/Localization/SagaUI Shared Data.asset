@@ -312,19 +312,19 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 3986749808710
-    m_Key: game_menu.notes
+    m_Key: game_menu.journal
     m_Metadata:
       m_Items: []
   - m_Id: 3986749808711
-    m_Key: game_menu.images
+    m_Key: game_menu.glossary
     m_Metadata:
       m_Items: []
   - m_Id: 3986749808712
-    m_Key: game_menu.no_notes
+    m_Key: game_menu.no_journal
     m_Metadata:
       m_Items: []
   - m_Id: 3986749808713
-    m_Key: game_menu.no_images
+    m_Key: game_menu.no_glossary
     m_Metadata:
       m_Items: []
   - m_Id: 3986749808714
@@ -413,6 +413,114 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 28940614656003
     m_Key: graphics.upscaler_dlss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656004
+    m_Key: journal.select_entry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656005
+    m_Key: startup.continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656006
+    m_Key: notify.glossary_entry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656007
+    m_Key: pause.photo_mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656008
+    m_Key: photo.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656009
+    m_Key: photo.fov
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656010
+    m_Key: photo.roll
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656011
+    m_Key: photo.exposure
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656012
+    m_Key: photo.contrast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656013
+    m_Key: photo.saturation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656014
+    m_Key: photo.vignette
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656015
+    m_Key: photo.depth_of_field
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656016
+    m_Key: photo.focus_distance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656017
+    m_Key: photo.aperture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656018
+    m_Key: photo.time_of_day
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656019
+    m_Key: photo.resolution
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656020
+    m_Key: photo.take
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656021
+    m_Key: photo.hide_panel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656022
+    m_Key: photo.open_folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656023
+    m_Key: photo.saved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656024
+    m_Key: photo.camera_hints
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656025
+    m_Key: display.color_filter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656026
+    m_Key: display.color_filter_options
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656027
+    m_Key: display.color_filter_strength
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656028
+    m_Key: display.reduce_flashing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656029
+    m_Key: inspect.hints
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28940614656030
+    m_Key: inspect.found
     m_Metadata:
       m_Items: []
   m_Metadata:

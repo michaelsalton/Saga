@@ -19,6 +19,8 @@ namespace Saga.UI
         // off by default: clicking the Inspector during Play takes focus too, and a menu popping up each time gets in the way
         [SerializeField] bool pauseOnFocusLossInEditor;
         [SerializeField] bool pauseOnGamepadDisconnect = true;
+        [Tooltip("Adds Photo Mode to the pause menu: a free camera over the paused game, with framing and grading controls and screenshots.")]
+        [SerializeField] bool photoMode = true;
         [Header("Screens")]
         [SerializeField] VisualTreeAsset pauseTemplate;
         [SerializeField] VisualTreeAsset settingsTemplate;
@@ -52,7 +54,7 @@ namespace Saga.UI
             var creditsScreen = credits != null && creditsTemplate != null ? new CreditsScreen(creditsTemplate, credits, creditsPixelsPerSecond) : null;
             var saveScreen = saveController != null && saveSlotsTemplate != null ? new SaveSlotScreen(saveSlotsTemplate, SaveSlotScreen.Mode.Save, Save) : null;
             loadScreen = saveSlotsTemplate != null ? new SaveSlotScreen(saveSlotsTemplate, SaveSlotScreen.Mode.Load, Load) : null;
-            pauseScreen = new PauseScreen(pauseTemplate, settingsScreen, creditsScreen, saveScreen, loadScreen, QuitToMenu);
+            pauseScreen = new PauseScreen(pauseTemplate, settingsScreen, creditsScreen, saveScreen, loadScreen, photoMode ? new PhotoModeScreen() : null, QuitToMenu);
             pauseScreen.Closed += ReleaseThumbnail;
         }
 

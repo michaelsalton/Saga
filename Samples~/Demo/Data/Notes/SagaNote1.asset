@@ -16,3 +16,5 @@ MonoBehaviour:
   title: A secret note
   body: A very secret note
   image: {fileID: 0}
+  glossaryEntries:
+  - {fileID: 11400000, guid: 129bbded8b994f16b282f79fa5b5cb28, type: 2}
