@@ -84,6 +84,15 @@ namespace Saga.World.Editor
                     Debug.LogError($"{data.name}: sculpt layer doesn't match {oldResolution}²; left as is.", data);
             }
 
+            if (data.PaintLayer != null)
+            {
+                byte[] samples = data.PaintLayer.GetData<byte>().ToArray();
+                if (samples.Length == oldResolution * oldResolution * SagaTerrainData.PaintSlotCount)
+                    data.PaintLayer = WriteLayer(data, "Paint", ResamplePaint(samples, oldResolution, newResolution));
+                else
+                    Debug.LogError($"{data.name}: paint layer doesn't match {oldResolution}²; left as is.", data);
+            }
+
             data.SetResolution(newResolution);
             EditorUtility.SetDirty(data);
             AssetDatabase.SaveAssetIfDirty(data);
@@ -138,6 +147,23 @@ namespace Saga.World.Editor
             return Array.ConvertAll(resampled, sample => (ushort)Mathf.Clamp(Mathf.RoundToInt(sample), 0, 65535));
         }
 
+        // the slots are interleaved, so each is pulled out, resampled on its own and woven back
+        static byte[] ResamplePaint(byte[] source, int sourceResolution, int targetResolution)
+        {
+            int slots = SagaTerrainData.PaintSlotCount;
+            var target = new byte[targetResolution * targetResolution * slots];
+            var channel = new float[sourceResolution * sourceResolution];
+            for (int slot = 0; slot < slots; slot++)
+            {
+                for (int i = 0; i < channel.Length; i++)
+                    channel[i] = source[i * slots + slot];
+                float[] resampled = Resample(channel, sourceResolution, targetResolution);
+                for (int i = 0; i < resampled.Length; i++)
+                    target[i * slots + slot] = (byte)Mathf.Clamp(Mathf.RoundToInt(resampled[i]), 0, 255);
+            }
+            return target;
+        }
+
         // bilinear, mapping corner to corner so both grids keep a sample on each edge
         static float[] Resample(float[] source, int sourceResolution, int targetResolution)
         {
@@ -172,7 +198,7 @@ namespace Saga.World.Editor
         }
 
         // layers live beside the data asset as <AssetName>_<Layer>.bytes, which Unity imports as a TextAsset holding the raw bytes
-        static TextAsset WriteLayer(SagaTerrainData data, string layerName, byte[] bytes)
+        internal static TextAsset WriteLayer(SagaTerrainData data, string layerName, byte[] bytes)
         {
             string assetPath = AssetDatabase.GetAssetPath(data);
             string layerPath = Path.Combine(Path.GetDirectoryName(assetPath), $"{data.name}_{layerName}.bytes").Replace('\\', '/');

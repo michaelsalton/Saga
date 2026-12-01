@@ -22,6 +22,8 @@ struct SagaGrassInstance
     float scale;
     // heightmap rise over run at the root, for the normal the terrain shades with
     float2 terrainGradient;
+    // vertical squash on top of scale, 1 standing and lower where paths trample it
+    float height;
 };
 
 #if defined(UNITY_PROCEDURAL_INSTANCING_ENABLED)
@@ -49,22 +51,24 @@ void SagaGrassSetupInstance()
     float sinYaw, cosYaw;
     sincos(instance.yaw, sinYaw, cosYaw);
     float scale = instance.scale;
+    float verticalScale = scale * instance.height;
     float3 position = instance.position;
 
-    // yaw about +Y and uniform scale in the upper 3x3, translation in the last column
+    // yaw about +Y, scale across and its squashed share up, translation in the last column
     unity_ObjectToWorld = float4x4(
-        cosYaw * scale,  0,     sinYaw * scale, position.x,
-        0,               scale, 0,              position.y,
-        -sinYaw * scale, 0,     cosYaw * scale, position.z,
-        0,               0,     0,              1);
+        cosYaw * scale,  0,             sinYaw * scale, position.x,
+        0,               verticalScale, 0,              position.y,
+        -sinYaw * scale, 0,             cosYaw * scale, position.z,
+        0,               0,             0,              1);
 
-    // a rotation's inverse is its transpose, so the inverse is built directly instead of by a general 4x4 inverse
+    // a rotation's inverse is its transpose and a scale's is its reciprocal, so the inverse is built directly instead of by a general 4x4 inverse; it also carries normals, so a squashed clump's normals tip upward as they should
     float inverseScale = rcp(scale);
+    float inverseVerticalScale = rcp(verticalScale);
     unity_WorldToObject = float4x4(
-        cosYaw * inverseScale, 0,            -sinYaw * inverseScale, -(cosYaw * position.x - sinYaw * position.z) * inverseScale,
-        0,                     inverseScale, 0,                      -position.y * inverseScale,
-        sinYaw * inverseScale, 0,            cosYaw * inverseScale,  -(sinYaw * position.x + cosYaw * position.z) * inverseScale,
-        0,                     0,            0,                      1);
+        cosYaw * inverseScale, 0,                    -sinYaw * inverseScale, -(cosYaw * position.x - sinYaw * position.z) * inverseScale,
+        0,                     inverseVerticalScale, 0,                      -position.y * inverseVerticalScale,
+        sinYaw * inverseScale, 0,                    cosYaw * inverseScale,  -(sinYaw * position.x + cosYaw * position.z) * inverseScale,
+        0,                     0,                    0,                      1);
 
     // a clump never moves, so last frame's matrix is this one; left alone it would be the indirect draw's own, which knows nothing of instances
     unity_MatrixPreviousM = unity_ObjectToWorld;

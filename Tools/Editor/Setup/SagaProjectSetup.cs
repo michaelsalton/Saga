@@ -442,6 +442,8 @@ namespace Saga.Tools.Editor
             {
                 EnsureFolder(LocaleFolder);
                 chosen = Locale.CreateLocale(new LocaleIdentifier(DefaultLocaleCode));
+                // CreateLocale(LocaleIdentifier) only fills LocaleName; the asset filename comes from Object.name, which starts empty
+                chosen.name = chosen.LocaleName;
                 AssetDatabase.CreateAsset(chosen, $"{LocaleFolder}/{chosen.name}.asset");
                 LocalizationEditorSettings.AddLocale(chosen);
             }

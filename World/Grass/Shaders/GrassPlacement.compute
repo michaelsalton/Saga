@@ -13,6 +13,7 @@ struct SagaGrassInstance
     float yaw;
     float scale;
     float2 terrainGradient;
+    float height;
 };
 
 AppendStructuredBuffer<SagaGrassInstance> _GrassInstancesAppend;
@@ -54,7 +55,34 @@ uint _GrassLayerCount;
 // how much grass each terrain layer grows, x = layer 0
 float4 _GrassLayerDensity;
 
-float LayerDensity(float worldHeight, float2 positionXZ)
+// the terrain's paint, one slot per channel, on the same grid corners as its heights
+Texture2D<float2> _GrassPaintMap;
+// named after the texture, so it inherits the paint map's filtering and clamp
+SamplerState sampler_GrassPaintMap;
+float4 _GrassPaintMapTexelSize;
+// 1 for a paint slot with a material, 0 for one the terrain shader ignores
+float2 _GrassPaintSlotMask;
+// how much grass each paint slot grows, x = slot 1
+float2 _GrassPaintDensity;
+// the terrain material's per-slot edge breakup, so grass frays along the same edge the dirt is drawn with
+float2 _GrassPaintNoise;
+float2 _GrassPaintNoiseScale;
+// clump size and vertical squash on each paint slot, x = slot 1, so grass along paths reads as trodden
+float2 _GrassPaintScale;
+float2 _GrassPaintFlatten;
+
+// what the bands keep, slot 1's share and slot 2's share, summing to 1, as the terrain draws them
+float3 PaintShares(float2 positionXZ, float2 terrainUV)
+{
+    // mip 0, the paint the brush laid down
+    float2 paint = _GrassPaintMap.SampleLevel(sampler_GrassPaintMap, SagaTerrainGridUV(terrainUV, _GrassPaintMapTexelSize), 0) * _GrassPaintSlotMask;
+    // full strength, unlike the terrain's distance fade: grass only grows near the camera, where the terrain hasn't started fading it
+    paint.x = SagaTerrainPaintBreakup(paint.x, positionXZ, _GrassPaintNoise.x, _GrassPaintNoiseScale.x, SAGA_TERRAIN_PAINT_SEED_1);
+    paint.y = SagaTerrainPaintBreakup(paint.y, positionXZ, _GrassPaintNoise.y, _GrassPaintNoiseScale.y, SAGA_TERRAIN_PAINT_SEED_2);
+    return SagaTerrainPaintShares(paint);
+}
+
+float LayerDensity(float worldHeight, float2 positionXZ, float3 paintShares)
 {
     float coverage1 = _GrassLayerCount > 1 ? SagaTerrainCoverage(worldHeight, positionXZ, _GrassBandStartHeight.y, _GrassBandTransitionWidth.y, _GrassBandEdgeNoise.y, _GrassBandEdgeNoiseScale.y, SAGA_TERRAIN_SEED_1) : 0.0;
     float coverage2 = _GrassLayerCount > 2 ? SagaTerrainCoverage(worldHeight, positionXZ, _GrassBandStartHeight.z, _GrassBandTransitionWidth.z, _GrassBandEdgeNoise.z, _GrassBandEdgeNoiseScale.z, SAGA_TERRAIN_SEED_2) : 0.0;
@@ -66,7 +94,9 @@ float LayerDensity(float worldHeight, float2 positionXZ)
         coverage1 * (1.0 - coverage2) * (1.0 - coverage3),
         coverage2 * (1.0 - coverage3),
         coverage3);
-    return dot(weights, _GrassLayerDensity);
+
+    // paint lies over the bands as the terrain draws it, so a painted path takes its share of grass away from whatever band is under it
+    return dot(weights, _GrassLayerDensity) * paintShares.x + dot(paintShares.yz, _GrassPaintDensity);
 }
 
 // cosines of the slope angles where grass starts thinning and where it's gone; the cosine falls as the slope steepens
@@ -204,13 +234,17 @@ void Place(uint3 dispatchThreadId : SV_DispatchThreadID)
 
     // after the view test, which is six dot products against the bands' two dozen hashes; against the hash, not a fixed threshold, so 30% density is a random 30% of cells
     float2 gradient = HeightGradient(heightmapUV);
-    if (Unit16(hash.z) >= _GrassDensity * LayerDensity(height, positionXZ) * SlopeDensity(gradient) * water.x)
+    float3 paintShares = PaintShares(positionXZ, terrainUV);
+    if (Unit16(hash.z) >= _GrassDensity * LayerDensity(height, positionXZ, paintShares) * SlopeDensity(gradient) * water.x)
         return;
 
     SagaGrassInstance instance;
     instance.position = root;
     instance.yaw = Unit16(hash.y) * TWO_PI;
-    instance.scale = scale;
+    // after the view test, which used the untrodden size; trampling only shrinks, so that test stayed generous enough
+    instance.scale = scale * (paintShares.x + dot(paintShares.yz, _GrassPaintScale));
+    // kept off zero, since the grass shader divides by it to build the inverse transform
+    instance.height = max(1.0 - dot(paintShares.yz, saturate(_GrassPaintFlatten)), 0.05);
     instance.terrainGradient = gradient;
     _GrassInstancesAppend.Append(instance);
 }

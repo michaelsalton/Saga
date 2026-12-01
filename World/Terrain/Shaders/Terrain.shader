@@ -120,6 +120,51 @@ Shader "Saga/Terrain"
         _Layer3HeightBlendStrength ("Height Blend Strength", Range(0, 1)) = 0.5
         _Layer3HeightBlendDepth ("Height Blend Depth", Range(0.01, 0.5)) = 0.1
 
+        // paint slots 1 and 2, filled from SagaTerrain's Paint Materials and laid over the bands where the paint map covers them
+        [NoScaleOffset] _Layer4BaseMap ("Base Map", 2D) = "white" {}
+        _Layer4BaseColor ("Base Color", Color) = (1, 1, 1, 1)
+        [NoScaleOffset][Normal] _Layer4NormalMap ("Normal Map", 2D) = "bump" {}
+        _Layer4NormalScale ("Normal Scale", Range(0, 10)) = 1
+        [NoScaleOffset] _Layer4ORMMap ("ORM", 2D) = "white" {}
+        _Layer4Roughness ("Roughness", Range(0, 1)) = 1
+        _Layer4Metallic ("Metallic", Range(0, 1)) = 0
+        _Layer4OcclusionStrength ("Occlusion Strength", Range(0, 1)) = 1
+        [NoScaleOffset] _Layer4HeightMap ("Height Map", 2D) = "grey" {}
+        _Layer4MetresPerTile ("Metres Per Tile", Range(0.1, 32)) = 4
+        [ToggleUI] _Layer4HexTiling ("Hex Tiling", Float) = 0
+        _Layer4HexBlendSharpness ("Hex Blend Sharpness", Range(1, 16)) = 7
+        _Layer4HexFeatureBias ("Hex Feature Bias", Range(0, 1)) = 0.6
+        [NoScaleOffset] _Layer4MacroMap ("Macro Map", 2D) = "linearGrey" {}
+        _Layer4MacroTiling ("Macro Tiling", Range(0.001, 1)) = 0.05
+        _Layer4MacroStrength ("Macro Strength", Range(0, 1)) = 0
+        _Layer4HeightBlendStrength ("Height Blend Strength", Range(0, 1)) = 0.5
+        _Layer4HeightBlendDepth ("Height Blend Depth", Range(0.01, 0.5)) = 0.1
+        _Layer4PaintNoise ("Edge Breakup", Range(0, 2)) = 1
+        _Layer4PaintNoiseScale ("Edge Breakup Scale (m)", Range(0.05, 4)) = 0.5
+        [HideInInspector] _Layer4InUse ("In Use", Float) = 0
+
+        [NoScaleOffset] _Layer5BaseMap ("Base Map", 2D) = "white" {}
+        _Layer5BaseColor ("Base Color", Color) = (1, 1, 1, 1)
+        [NoScaleOffset][Normal] _Layer5NormalMap ("Normal Map", 2D) = "bump" {}
+        _Layer5NormalScale ("Normal Scale", Range(0, 10)) = 1
+        [NoScaleOffset] _Layer5ORMMap ("ORM", 2D) = "white" {}
+        _Layer5Roughness ("Roughness", Range(0, 1)) = 1
+        _Layer5Metallic ("Metallic", Range(0, 1)) = 0
+        _Layer5OcclusionStrength ("Occlusion Strength", Range(0, 1)) = 1
+        [NoScaleOffset] _Layer5HeightMap ("Height Map", 2D) = "grey" {}
+        _Layer5MetresPerTile ("Metres Per Tile", Range(0.1, 32)) = 4
+        [ToggleUI] _Layer5HexTiling ("Hex Tiling", Float) = 0
+        _Layer5HexBlendSharpness ("Hex Blend Sharpness", Range(1, 16)) = 7
+        _Layer5HexFeatureBias ("Hex Feature Bias", Range(0, 1)) = 0.6
+        [NoScaleOffset] _Layer5MacroMap ("Macro Map", 2D) = "linearGrey" {}
+        _Layer5MacroTiling ("Macro Tiling", Range(0.001, 1)) = 0.05
+        _Layer5MacroStrength ("Macro Strength", Range(0, 1)) = 0
+        _Layer5HeightBlendStrength ("Height Blend Strength", Range(0, 1)) = 0.5
+        _Layer5HeightBlendDepth ("Height Blend Depth", Range(0.01, 0.5)) = 0.1
+        _Layer5PaintNoise ("Edge Breakup", Range(0, 2)) = 1
+        _Layer5PaintNoiseScale ("Edge Breakup Scale (m)", Range(0.05, 4)) = 0.5
+        [HideInInspector] _Layer5InUse ("In Use", Float) = 0
+
         _POMFadeEnd ("POM Distance (m)", Range(1, 200)) = 40
 
         // set on the runtime copy by SagaTerrain from how many layer slots are filled
@@ -137,6 +182,8 @@ Shader "Saga/Terrain"
         // set on the runtime copy by SagaTerrain; the Meta pass needs the ground's height and placement to render the terrain in uv space
         [HideInInspector] _TerrainHeightmap ("Terrain Heightmap", 2D) = "black" {}
         [HideInInspector] _TerrainBounds ("Terrain Bounds", Vector) = (-500, -500, 1000, 0)
+        // set on the runtime copy by SagaTerrain from the data's paint layer; black reads as unpainted everywhere
+        [HideInInspector] _TerrainPaintMap ("Terrain Paint Map", 2D) = "black" {}
     }
 
     SubShader

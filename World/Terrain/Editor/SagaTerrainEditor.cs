@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Saga.World;
 using UnityEditor;
+using UnityEditor.EditorTools;
 using UnityEngine;
 
 namespace Saga.World.Editor
@@ -13,6 +14,7 @@ namespace Saga.World.Editor
         SerializedProperty data;
         SerializedProperty material;
         SerializedProperty layerMaterials;
+        SerializedProperty paintMaterials;
         SerializedProperty meshStride;
         SerializedProperty pixelError;
         SerializedProperty generateColliders;
@@ -23,6 +25,7 @@ namespace Saga.World.Editor
             data = serializedObject.FindProperty("data");
             material = serializedObject.FindProperty("material");
             layerMaterials = serializedObject.FindProperty("layerMaterials");
+            paintMaterials = serializedObject.FindProperty("paintMaterials");
             meshStride = serializedObject.FindProperty("meshStride");
             pixelError = serializedObject.FindProperty("pixelError");
             generateColliders = serializedObject.FindProperty("generateColliders");
@@ -51,6 +54,26 @@ namespace Saga.World.Editor
                 if (layerMaterial == null && i < layersInUse)
                     EditorGUILayout.HelpBox("Empty, but this band is in use, so it draws with the terrain material's placeholder textures.", MessageType.Warning);
                 DrawLayerWarnings(layerMaterial);
+            }
+
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Paint Materials", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Brushed over the height bands with the Paint Terrain tool. Slot 2 lies over slot 1. Their height blend is set on the terrain material.", EditorStyles.wordWrappedMiniLabel);
+            for (int slot = 0; slot < SagaTerrainData.PaintSlotCount && slot < paintMaterials.arraySize; slot++)
+            {
+                SerializedProperty paintSlot = paintMaterials.GetArrayElementAtIndex(slot);
+                EditorGUILayout.PropertyField(paintSlot, new GUIContent($"Paint Slot {slot + 1}"));
+                var paintMaterial = paintSlot.objectReferenceValue as Material;
+                DrawLayerWarnings(paintMaterial);
+                // the parallax march only walks the bands' height maps; a paint slot flattens the relief it covers instead
+                if (paintMaterial != null && paintMaterial.HasProperty("_POM") && paintMaterial.GetFloat("_POM") > 0.5f)
+                    EditorGUILayout.HelpBox("Parallax occlusion mapping isn't applied to paint slots.", MessageType.Info);
+            }
+            // the tool needs the built terrain to aim the brush, and the data asset to write the paint layer beside
+            using (new EditorGUI.DisabledScope(targets.Length > 1 || data.objectReferenceValue == null))
+            {
+                if (GUILayout.Button("Paint Terrain"))
+                    ToolManager.SetActiveTool<SagaTerrainPaintTool>();
             }
 
             EditorGUILayout.Space();

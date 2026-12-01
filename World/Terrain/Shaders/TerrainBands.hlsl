@@ -43,4 +43,28 @@ half SagaTerrainCoverage(float worldHeight, float2 positionXZ, float startHeight
     return half(smoothstep(startHeight - halfWidth, startHeight + halfWidth, height));
 }
 
+// paint slots' breakup offsets, apart from the band seeds so a path's edge doesn't wobble in step with a band boundary; mirrored in SagaTerrain.Queries.cs
+#define SAGA_TERRAIN_PAINT_SEED_1 float2(-63.4, -29.8)
+#define SAGA_TERRAIN_PAINT_SEED_2 float2(88.2, 7.6)
+
+// tuft-scale breakup finer than the paint map's samples can hold, so a painted edge frays instead of fading; mirrored in SagaTerrain.Queries.cs
+float SagaTerrainPaintBreakup(float paint, float2 positionXZ, float strength, float noiseScale, float2 seedOffset)
+{
+    // 1 at half coverage, 0 at none or full, so solid paint stays solid and unpainted ground stays bare
+    float transition = 4.0 * paint * (1.0 - paint);
+    return saturate(paint + SagaTerrainEdgeNoise(positionXZ, noiseScale, seedOffset) * strength * transition);
+}
+
+// paint lies over the bands, slot 2 over slot 1, each covering what's beneath it by its painted amount; x = what the bands keep, y = slot 1, z = slot 2, summing to 1. Mirrored in SagaTerrain.Queries.cs
+float3 SagaTerrainPaintShares(float2 paint)
+{
+    return float3((1.0 - paint.x) * (1.0 - paint.y), paint.x * (1.0 - paint.y), paint.y);
+}
+
+// grid-cornered maps (height, paint) keep a sample on both terrain edges, but texel centres sit half a texel in, so uv 0-1 is pulled in to land on the first and last centres
+float2 SagaTerrainGridUV(float2 terrainUV, float4 texelSize)
+{
+    return (terrainUV * (texelSize.zw - 1.0) + 0.5) * texelSize.xy;
+}
+
 #endif

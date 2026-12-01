@@ -18,6 +18,8 @@ namespace Saga.World
         // the screen height Pixel Error is measured against; the LODGroup's thresholds are fixed numbers, so they assume one screen size
         const float ReferenceScreenHeight = 1080f;
         public const int LayerCount = 4;
+        // the shader numbers paint slots after the bands, so paint slot 0 fills the _Layer4 properties
+        public const int FirstPaintLayer = LayerCount;
 
         [SerializeField] SagaTerrainData data;
 
@@ -26,6 +28,9 @@ namespace Saga.World
 
         [Tooltip("Saga/Standard materials, lowest height band first. Their textures and surface values are copied into the terrain material's layer slots.")]
         [SerializeField] Material[] layerMaterials = new Material[LayerCount];
+
+        [Tooltip("Saga/Standard materials painted over the height bands with the Paint Terrain tool. Slot 2 lies over slot 1.")]
+        [SerializeField] Material[] paintMaterials = new Material[SagaTerrainData.PaintSlotCount];
 
         public enum MeshStride
         {
@@ -72,6 +77,8 @@ namespace Saga.World
         const int GIHeightmapResolution = 513;
         // the samples the finest chunk mesh uses as vertices; built on first request, since only GPU placement needs this resolution
         Texture2D surfaceHeightmap;
+        // the data's paint bytes as a two-channel texture; null until the data has been painted, so an unpainted terrain carries no extra 8 MB
+        Texture2D paintMap;
         uint syncedHash;
 
         // the triangle layout depends only on the level's cell count, so one index list per level serves every chunk
@@ -84,6 +91,16 @@ namespace Saga.World
         public SagaTerrainData Data => data;
         public Material TerrainMaterial => material;
         public IReadOnlyList<Material> LayerMaterials => layerMaterials;
+        public IReadOnlyList<Material> PaintMaterials => paintMaterials;
+        // for GPU code that reads paint itself; black reads as unpainted, so callers can bind it unconditionally. Fetch it every frame, since the first stroke creates the texture
+        public Texture PaintMap => paintMap != null ? paintMap : Texture2D.blackTexture;
+
+        // the layer copy skips anything that isn't Saga/Standard, so such a slot would paint the placeholder white; the shader and queries treat it as unpainted instead
+        public bool PaintSlotInUse(int slot)
+        {
+            Material paintMaterial = paintMaterials != null && slot < paintMaterials.Length ? paintMaterials[slot] : null;
+            return paintMaterial != null && paintMaterial.shader != null && paintMaterial.shader.name == SagaTerrainLayerCopy.StandardShaderName;
+        }
 
         // slots count up to the highest one assigned, so emptying the top slot removes that layer's band; one layer always draws, filling everything
         public int LayersInUse
@@ -125,6 +142,8 @@ namespace Saga.World
             giHeightmap = null;
             DestroyOwned(surfaceHeightmap);
             surfaceHeightmap = null;
+            DestroyOwned(paintMap);
+            paintMap = null;
         }
 
         // Unity forbids destroying objects inside OnValidate, so the work waits for the next Update
@@ -132,6 +151,8 @@ namespace Saga.World
         {
             if (layerMaterials == null || layerMaterials.Length != LayerCount)
                 System.Array.Resize(ref layerMaterials, LayerCount);
+            if (paintMaterials == null || paintMaterials.Length != SagaTerrainData.PaintSlotCount)
+                System.Array.Resize(ref paintMaterials, SagaTerrainData.PaintSlotCount);
             rebuildRequested = true;
         }
 
@@ -182,6 +203,8 @@ namespace Saga.World
             uint hash = material != null ? (uint)material.ComputeCRC() : 0u;
             foreach (Material layer in layerMaterials)
                 hash = hash * 31u + (layer != null ? (uint)layer.ComputeCRC() : 0u);
+            foreach (Material layer in paintMaterials)
+                hash = hash * 31u + (layer != null ? (uint)layer.ComputeCRC() : 0u);
             return hash;
         }
 
@@ -221,9 +244,15 @@ namespace Saga.World
                 SagaTerrainLayerCopy.Apply(runtimeMaterial, i, layerMaterials[i]);
             // bands above the count get no coverage in the shader, so the layer below them runs to the top of the world
             runtimeMaterial.SetFloat("_LayerCount", layersInUse);
+            for (int slot = 0; slot < SagaTerrainData.PaintSlotCount; slot++)
+            {
+                SagaTerrainLayerCopy.Apply(runtimeMaterial, FirstPaintLayer + slot, paintMaterials[slot]);
+                runtimeMaterial.SetFloat($"_Layer{FirstPaintLayer + slot}InUse", PaintSlotInUse(slot) ? 1f : 0f);
+            }
 
             // copying from the terrain material wipes these, so they're set again on every sync
             runtimeMaterial.SetTexture("_TerrainHeightmap", giHeightmap);
+            runtimeMaterial.SetTexture("_TerrainPaintMap", paintMap);
             // the built data, so a data asset assigned but not yet built doesn't move the bounds off the meshes
             if (builtData != null)
                 runtimeMaterial.SetVector("_TerrainBounds", BoundsVector);
@@ -247,13 +276,21 @@ namespace Saga.World
             Unsubscribe();
             subscribedData = data;
             if (subscribedData != null)
+            {
                 subscribedData.Changed += Rebuild;
+                subscribedData.PaintChanged += UpdatePaintMap;
+                subscribedData.RegionChanged += RebuildRegion;
+            }
         }
 
         void Unsubscribe()
         {
             if (subscribedData != null)
+            {
                 subscribedData.Changed -= Rebuild;
+                subscribedData.PaintChanged -= UpdatePaintMap;
+                subscribedData.RegionChanged -= RebuildRegion;
+            }
             subscribedData = null;
         }
 
@@ -299,8 +336,9 @@ namespace Saga.World
                 return;
             }
 
-            // before the material sync, which hands this texture to the runtime material
+            // before the material sync, which hands these textures to the runtime material
             BuildGIHeightmap();
+            BuildPaintMap();
             // refreshed only once something has asked for it, so sculpting doesn't leave placement on the old heights
             if (surfaceHeightmap != null)
                 BuildSurfaceHeightmap();
@@ -341,6 +379,79 @@ namespace Saga.World
                 }
             }
 
+            ApplyLodThresholds();
+        }
+
+        // rebuilds only the chunks whose samples changed inside this area of grid samples; collider cooking dominates a rebuild, so a path edit recooks a handful of chunks instead of all of them
+        void RebuildRegion(RectInt area)
+        {
+            // a different data asset, stride or collider setting changes every chunk, so it takes the full path
+            bool settingsMoved = data != builtData || meshStride != builtStride || generateColliders != builtColliders;
+            if (data == null || settingsMoved || chunkErrors == null || chunks.Exists(chunk => chunk == null))
+            {
+                Rebuild();
+                return;
+            }
+
+            int stride = EffectiveStride();
+            int chunkSpan = ChunkCells * stride;
+            int chunksPerSide = (data.Resolution - 1) / chunkSpan;
+            if (chunks.Count != chunksPerSide * chunksPerSide || chunkErrors.Length != chunks.Count * LodCount)
+            {
+                Rebuild();
+                return;
+            }
+
+            // whole-terrain textures, rewritten in place at the same size, so the material keeps pointing at them
+            BuildGIHeightmap();
+            if (surfaceHeightmap != null)
+                BuildSurfaceHeightmap();
+            UpdatePaintMap();
+
+            // the coarsest level's normals read slopes this many samples out, so its vertices change that far outside the area
+            int normalReach = stride << (LodCount - 1);
+            // a sample on a chunk border is a vertex of both chunks, so the area reaches one sample further down than it looks
+            int firstX = Mathf.Clamp(Mathf.FloorToInt((area.xMin - normalReach - 1f) / chunkSpan), 0, chunksPerSide - 1);
+            int firstZ = Mathf.Clamp(Mathf.FloorToInt((area.yMin - normalReach - 1f) / chunkSpan), 0, chunksPerSide - 1);
+            int lastX = Mathf.Clamp(Mathf.FloorToInt((area.xMax - 1f + normalReach) / chunkSpan), 0, chunksPerSide - 1);
+            int lastZ = Mathf.Clamp(Mathf.FloorToInt((area.yMax - 1f + normalReach) / chunkSpan), 0, chunksPerSide - 1);
+
+            // a chunk's skirt hangs as deep as its neighbours' errors, so the ring around the touched chunks may need new skirts too
+            int ringFirstX = Mathf.Max(firstX - 1, 0);
+            int ringFirstZ = Mathf.Max(firstZ - 1, 0);
+            int ringLastX = Mathf.Min(lastX + 1, chunksPerSide - 1);
+            int ringLastZ = Mathf.Min(lastZ + 1, chunksPerSide - 1);
+            int ringWidth = ringLastX - ringFirstX + 1;
+            var skirtsBefore = new float[ringWidth * (ringLastZ - ringFirstZ + 1)];
+            for (int chunkZ = ringFirstZ; chunkZ <= ringLastZ; chunkZ++)
+            {
+                for (int chunkX = ringFirstX; chunkX <= ringLastX; chunkX++)
+                    skirtsBefore[(chunkZ - ringFirstZ) * ringWidth + chunkX - ringFirstX] = SkirtDepth(chunkX, chunkZ, chunksPerSide);
+            }
+
+            for (int chunkZ = firstZ; chunkZ <= lastZ; chunkZ++)
+            {
+                for (int chunkX = firstX; chunkX <= lastX; chunkX++)
+                    MeasureErrors(chunkZ * chunksPerSide + chunkX, chunkX, chunkZ, stride);
+            }
+
+            for (int chunkZ = ringFirstZ; chunkZ <= ringLastZ; chunkZ++)
+            {
+                for (int chunkX = ringFirstX; chunkX <= ringLastX; chunkX++)
+                {
+                    bool touched = chunkX >= firstX && chunkX <= lastX && chunkZ >= firstZ && chunkZ <= lastZ;
+                    float skirtDepth = SkirtDepth(chunkX, chunkZ, chunksPerSide);
+                    // an untouched neighbour whose skirt still reaches deep enough keeps its mesh and collider as they are
+                    if (!touched && Mathf.Approximately(skirtDepth, skirtsBefore[(chunkZ - ringFirstZ) * ringWidth + chunkX - ringFirstX]))
+                        continue;
+                    int chunkIndex = chunkZ * chunksPerSide + chunkX;
+                    for (int level = 0; level < LodCount; level++)
+                        UpdateLevelMesh(chunkIndex * LodCount + level, chunkX, chunkZ, stride, level, skirtDepth);
+                    UpdateChunkObjects(chunkIndex);
+                }
+            }
+
+            // switch distances come from the errors just measured
             ApplyLodThresholds();
         }
 
@@ -540,6 +651,41 @@ namespace Saga.World
             int step = EffectiveStride();
             int resolution = (builtData.Resolution - 1) / step + 1;
             FillHeightmap(ref surfaceHeightmap, step, resolution, "Surface Heightmap");
+        }
+
+        void BuildPaintMap()
+        {
+            if (builtData == null || !builtData.HasPaint)
+            {
+                DestroyOwned(paintMap);
+                paintMap = null;
+                return;
+            }
+
+            int resolution = builtData.Resolution;
+            if (paintMap == null || paintMap.width != resolution)
+            {
+                DestroyOwned(paintMap);
+                // linear: these are coverage amounts, not colours; mipmapped so a painted path averages into the ground around it far away instead of shimmering
+                paintMap = new Texture2D(resolution, resolution, TextureFormat.RG16, true, true)
+                {
+                    name = $"{name} Paint Map",
+                    hideFlags = HideFlags.DontSave,
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Trilinear,
+                };
+            }
+            paintMap.SetPixelData(builtData.ComposedPaint, 0);
+            paintMap.Apply(true, false);
+        }
+
+        // paint changes no mesh, so a stroke re-uploads the map instead of rebuilding chunks
+        void UpdatePaintMap()
+        {
+            BuildPaintMap();
+            // the first stroke creates the texture, which the material doesn't hold yet
+            if (runtimeMaterial != null)
+                runtimeMaterial.SetTexture("_TerrainPaintMap", paintMap);
         }
 
         void FillHeightmap(ref Texture2D texture, int step, int resolution, string label)

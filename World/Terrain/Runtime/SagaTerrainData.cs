@@ -7,12 +7,14 @@ namespace Saga.World
 {
     // a terrain's authored height: an imported base layer plus a brush-sculpted offset layer, each a raw .bytes file beside this asset
     [CreateAssetMenu(menuName = "Saga/World/Terrain Data", fileName = "TerrainData")]
-    public class SagaTerrainData : ScriptableObject
+    public partial class SagaTerrainData : ScriptableObject
     {
         // 2^n cells need 2^n + 1 corners, so the grid has a sample on both edges; every size here divides into 128-cell chunks
         public static readonly int[] SupportedResolutions = { 513, 1025, 2049, 4097 };
         public const float MinHeight = -50f;
         public const float MaxHeight = 150f;
+        // one byte per slot per sample, interleaved, so the terrain uploads the layer straight into a two-channel texture
+        public const int PaintSlotCount = 2;
 
         [Tooltip("Metres per side of the square terrain.")]
         [Min(1f)]
@@ -32,12 +34,23 @@ namespace Saga.World
         [Tooltip("Brush offsets in metres: raw 32-bit floats, Resolution x Resolution. Empty is no sculpting.")]
         [SerializeField] TextAsset sculptLayer;
 
+        [Tooltip("Brush-painted coverage for the terrain's paint slots: raw bytes, two per sample (slot 1 then slot 2), Resolution x Resolution, 0 unpainted to 255 fully painted. Empty is unpainted.")]
+        [SerializeField] TextAsset paintLayer;
+
         // final height in metres, base + sculpt, smoothed; rebuilt by Compose, never saved
         [NonSerialized] float[] heights;
         [NonSerialized] float[] smoothingScratch;
 
+        // the paint the brush edits in place and terrains upload; copied out of paintLayer on first read, since an imported TextAsset's bytes are read-only
+        [NonSerialized] byte[] paintSamples;
+        // which TextAsset paintSamples came from, so assigning a different layer reloads it
+        [NonSerialized] TextAsset paintSamplesSource;
+
         // raised after a layer or setting changes, so terrains using this asset rebuild
         public event Action Changed;
+
+        // raised after the paint samples change; meshes don't depend on paint, so terrains re-upload their paint map without rebuilding chunks
+        public event Action PaintChanged;
 
         // the size the heights were composed at, so meshes, queries and material bounds agree until the next build
         public float Size => heights != null ? composedSettings.size : size;
@@ -54,6 +67,77 @@ namespace Saga.World
         {
             get => sculptLayer;
             set => sculptLayer = value;
+        }
+
+        public TextAsset PaintLayer
+        {
+            get => paintLayer;
+            set => paintLayer = value;
+        }
+
+        // checked before touching PaintSamples, so asking about an unpainted terrain never allocates its paint array
+        public bool HasPaint => paintLayer != null || paintSamples != null || pathPaint != null;
+
+        // two bytes per sample, slot 1 then slot 2, rows along X; the brush edits this array in place and then calls NotifyPaintChanged
+        public byte[] PaintSamples
+        {
+            get
+            {
+                int byteCount = resolution * resolution * PaintSlotCount;
+                if (paintSamples == null || paintSamples.Length != byteCount || paintSamplesSource != paintLayer)
+                    LoadPaint(byteCount);
+                return paintSamples;
+            }
+        }
+
+        void LoadPaint(int byteCount)
+        {
+            paintSamplesSource = paintLayer;
+            paintSamples = new byte[byteCount];
+            if (paintLayer == null)
+                return;
+            NativeArray<byte> stored = paintLayer.GetData<byte>();
+            if (stored.Length == byteCount)
+                NativeArray<byte>.Copy(stored, paintSamples, byteCount);
+            else
+                Debug.LogError($"{name}: paint layer {paintLayer.name} holds {stored.Length} bytes; expected {resolution}x{resolution}x{PaintSlotCount} = {byteCount}. Starting unpainted.", this);
+        }
+
+        public void NotifyPaintChanged()
+        {
+            if (this == null)
+                return;
+            // the brush edited the hand layer, so the hand-plus-path copy has to be merged again
+            composedPaintStale = true;
+            PaintChanged?.Invoke();
+        }
+
+        // each slot's painted amount 0-1 at local metres from the minimum corner, x = slot 1, y = slot 2; bilinear between samples, like the shader's texture fetch
+        public Vector2 SamplePaint(float localX, float localZ)
+        {
+            if (!HasPaint)
+                return Vector2.zero;
+            byte[] samples = ComposedPaint;
+            float gridX = Mathf.Clamp(localX / Spacing, 0f, resolution - 1);
+            float gridZ = Mathf.Clamp(localZ / Spacing, 0f, resolution - 1);
+            int cornerX = Mathf.Min((int)gridX, resolution - 2);
+            int cornerZ = Mathf.Min((int)gridZ, resolution - 2);
+            float fractionX = gridX - cornerX;
+            float fractionZ = gridZ - cornerZ;
+
+            var paint = Vector2.zero;
+            for (int slot = 0; slot < PaintSlotCount; slot++)
+            {
+                float near = Mathf.Lerp(PaintAt(samples, cornerX, cornerZ, slot), PaintAt(samples, cornerX + 1, cornerZ, slot), fractionX);
+                float far = Mathf.Lerp(PaintAt(samples, cornerX, cornerZ + 1, slot), PaintAt(samples, cornerX + 1, cornerZ + 1, slot), fractionX);
+                paint[slot] = Mathf.Lerp(near, far, fractionZ);
+            }
+            return paint;
+        }
+
+        float PaintAt(byte[] samples, int gridX, int gridZ, int slot)
+        {
+            return samples[(gridZ * resolution + gridX) * PaintSlotCount + slot] / 255f;
         }
 
         public void SetResolution(int value)
@@ -121,6 +205,10 @@ namespace Saga.World
             }
 
             Smooth();
+            // the ground before any path, kept so a path edit can restore just its own area instead of recomposing everything
+            StoreNaturalHeights();
+            // after the blur, which would round the ruts away; each path's profile already eases into the ground around it
+            ApplyPaths(new RectInt(0, 0, resolution, resolution));
         }
 
         // gaussian blur, done as a horizontal pass then a vertical one: a 2D gaussian factors into two 1D ones, so each sample reads 2 x taps instead of taps squared

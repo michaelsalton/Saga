@@ -3,6 +3,9 @@
     "rootNamespace": "Saga.World.Editor",
     "references": [
         "Unity.RenderPipelines.Core.Editor",
+        "Unity.Splines",
+        "Unity.Splines.Editor",
+        "Unity.Mathematics",
         "Saga.World"
     ],
     "includePlatforms": [

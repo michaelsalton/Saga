@@ -21,6 +21,8 @@ namespace Saga.World.Editor
             Reflections = 1 << 5,
             Quality = 1 << 6,
             POM = 1 << 7,
+            PaintSlot1 = 1 << 8,
+            PaintSlot2 = 1 << 9,
         }
 
         MaterialHeaderScopeList headers;
@@ -47,6 +49,8 @@ namespace Saga.World.Editor
                     int boundary = index;
                     headers.RegisterHeaderScope(new GUIContent($"Layer {boundary}"), 1u << boundary, unused => DrawBoundary(boundary));
                 }
+                headers.RegisterHeaderScope(new GUIContent("Paint Slot 1", "How slot 1 meets whatever it's painted over."), (uint)Expandable.PaintSlot1, unused => DrawPaintSlot(SagaTerrain.FirstPaintLayer));
+                headers.RegisterHeaderScope(new GUIContent("Paint Slot 2", "How slot 2 meets whatever it's painted over."), (uint)Expandable.PaintSlot2, unused => DrawPaintSlot(SagaTerrain.FirstPaintLayer + 1));
                 headers.RegisterHeaderScope(new GUIContent("Parallax Occlusion Mapping", "How far out the relief reaches. Depth, remap and step counts come from each layer material."), (uint)Expandable.POM, DrawPOM);
                 headers.RegisterHeaderScope(new GUIContent("Anti-Aliasing"), (uint)Expandable.AA, DrawAA);
                 headers.RegisterHeaderScope(new GUIContent("Reflections"), (uint)Expandable.Reflections, DrawReflections);
@@ -54,7 +58,7 @@ namespace Saga.World.Editor
                 registeredLayers = layers;
             }
 
-            EditorGUILayout.HelpBox($"Layer textures come from the Layer Materials on the Saga Terrain component. {source}", MessageType.None);
+            EditorGUILayout.HelpBox($"Layer and paint slot textures come from the Layer Materials and Paint Materials on the Saga Terrain component. {source}", MessageType.None);
             headers.DrawHeaders(materialEditor, material);
         }
 
@@ -105,6 +109,15 @@ namespace Saga.World.Editor
             DrawProperty(prefix + "EdgeNoiseScale");
             DrawProperty(prefix + "HeightBlendStrength");
             DrawProperty(prefix + "HeightBlendDepth");
+        }
+
+        // a paint slot has no band, so where it lies comes from the brush and only its edge against the ground beneath is set here
+        void DrawPaintSlot(int layerIndex)
+        {
+            DrawProperty($"_Layer{layerIndex}HeightBlendStrength");
+            DrawProperty($"_Layer{layerIndex}HeightBlendDepth");
+            DrawProperty($"_Layer{layerIndex}PaintNoise");
+            DrawProperty($"_Layer{layerIndex}PaintNoiseScale");
         }
 
         void DrawPOM(Material material)

@@ -31,6 +31,20 @@ MonoBehaviour:
     SecondDenoiserPass: 1
     DebugView: 0
     DebugExposure: 28.4
+--- !u!114 &-836653446168976740
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f2ba8fc5943453086367f6aaa55a0b8, type: 3}
+  m_Name: ColorVisionRenderFeature
+  m_EditorClassIdentifier: Saga.Rendering::Saga.Rendering.ColorVisionRenderFeature
+  m_Active: 1
+  colorVisionShader: {fileID: 4800000, guid: b91be961701441c6b69d41a943068396, type: 3}
 --- !u!114 &-127190023105050730
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -82,20 +96,6 @@ MonoBehaviour:
   m_Active: 1
   blurShader: {fileID: 4800000, guid: bc15e4dbcba46a54aadd99474603525d, type: 3}
   levels: 4
---- !u!114 &-836653446168976740
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8f2ba8fc5943453086367f6aaa55a0b8, type: 3}
-  m_Name: ColorVisionRenderFeature
-  m_EditorClassIdentifier: Saga.Rendering::Saga.Rendering.ColorVisionRenderFeature
-  m_Active: 1
-  colorVisionShader: {fileID: 4800000, guid: b91be961701441c6b69d41a943068396, type: 3}
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0

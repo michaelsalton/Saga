@@ -3,13 +3,18 @@ using UnityEngine;
 
 namespace Saga.World
 {
-    // world-space answers about the ground, for gameplay and tools: height and normal match the collider, layer weights match the shader's height bands
+    // world-space answers about the ground, for gameplay and tools: height and normal match the collider, layer weights and paint match what the shader draws
     public partial class SagaTerrain
     {
         static readonly List<SagaTerrain> ActiveTerrains = new List<SagaTerrain>();
 
         // SAGA_TERRAIN_SEED_1-3 in TerrainBands.hlsl, indexed by layer (layer 0 owns no boundary); changing either side alone moves the C# bands off the drawn ones
         static readonly Vector2[] EdgeNoiseSeeds = { Vector2.zero, Vector2.zero, new Vector2(41.7f, -13.2f), new Vector2(-27.9f, 58.4f) };
+        // SAGA_TERRAIN_PAINT_SEED_1-2 in TerrainBands.hlsl, indexed by paint slot
+        static readonly Vector2[] PaintNoiseSeeds = { new Vector2(-63.4f, -29.8f), new Vector2(88.2f, 7.6f) };
+        // looked up once: SamplePaint runs per footstep, and a string lookup hashes the name every call
+        static readonly int[] PaintNoiseIds = { Shader.PropertyToID("_Layer4PaintNoise"), Shader.PropertyToID("_Layer5PaintNoise") };
+        static readonly int[] PaintNoiseScaleIds = { Shader.PropertyToID("_Layer4PaintNoiseScale"), Shader.PropertyToID("_Layer5PaintNoiseScale") };
 
         // the enabled terrain whose square covers this XZ, or null; lets footstep code find the ground without holding a reference
         public static SagaTerrain FindAt(Vector3 worldPosition)
@@ -20,6 +25,12 @@ namespace Saga.World
                     return terrain;
             }
             return null;
+        }
+
+        // metres from the terrain's minimum corner along X and Z, the space the data's grid and the paint brush work in
+        public Vector2 WorldToTerrain(Vector3 worldPosition)
+        {
+            return ToCornerSpace(worldPosition);
         }
 
         // only XZ is tested: the terrain is a heightfield, so everything above or below its square counts as over it
@@ -93,7 +104,7 @@ namespace Saga.World
             return Vector3.Angle(SampleNormal(worldPosition), Vector3.up);
         }
 
-        // each layer's share of the ground here, x = layer 0 to w = layer 3, summing to 1; this is the band mix before height blending, which needs the height maps' texels, so inside a transition it gives the blend's proportions rather than which texel won
+        // each band layer's share of the ground here, x = layer 0 to w = layer 3, summing to 1; the bands alone, before paint covers them and before height blending, which needs the height maps' texels, so inside a transition it gives the blend's proportions rather than which texel won
         public Vector4 SampleLayerWeights(Vector3 worldPosition)
         {
             Material source = runtimeMaterial != null ? runtimeMaterial : material;
@@ -124,6 +135,9 @@ namespace Saga.World
             public Vector4 edgeNoise;
             public Vector4 edgeNoiseScale;
             public int layerCount;
+            // per paint slot, x = slot 1, for GPU code that evaluates SagaTerrainPaintBreakup itself
+            public Vector2 paintNoise;
+            public Vector2 paintNoiseScale;
         }
 
         // for GPU code that evaluates SagaTerrainCoverage itself, so it agrees with the drawn bands; read every frame, since the editor recopies the material whenever a band setting changes
@@ -142,26 +156,76 @@ namespace Saga.World
                 bands.edgeNoiseScale[layer] = source.GetFloat(prefix + "EdgeNoiseScale");
             }
             bands.layerCount = LayersInUse;
+            for (int slot = 0; slot < SagaTerrainData.PaintSlotCount; slot++)
+            {
+                bands.paintNoise[slot] = source.GetFloat(PaintNoiseIds[slot]);
+                bands.paintNoiseScale[slot] = source.GetFloat(PaintNoiseScaleIds[slot]);
+            }
             return true;
         }
 
-        // the layer with the largest share here; inside a transition the answer flips where the shares cross, not texel by texel
+        // each paint slot's painted amount here, x = slot 1, y = slot 2, 0-1; a slot without a Saga/Standard material reads 0, as the shader ignores its paint
+        public Vector2 SamplePaint(Vector3 worldPosition)
+        {
+            if (builtData == null)
+                return Vector2.zero;
+            Vector2 local = ToCornerSpace(worldPosition);
+            Vector2 paint = builtData.SamplePaint(local.x, local.y);
+            paint = new Vector2(PaintSlotInUse(0) ? paint.x : 0f, PaintSlotInUse(1) ? paint.y : 0f);
+
+            // the shader frays the edge per pixel, so footsteps have to fray it the same way to agree with what's drawn
+            Material source = runtimeMaterial != null ? runtimeMaterial : material;
+            if (source == null)
+                return paint;
+            var positionXZ = new Vector2(worldPosition.x, worldPosition.z);
+            for (int slot = 0; slot < SagaTerrainData.PaintSlotCount; slot++)
+                paint[slot] = PaintBreakup(paint[slot], positionXZ, source.GetFloat(PaintNoiseIds[slot]), source.GetFloat(PaintNoiseScaleIds[slot]), PaintNoiseSeeds[slot]);
+            return paint;
+        }
+
+        // C# twin of SagaTerrainPaintBreakup
+        static float PaintBreakup(float paint, Vector2 positionXZ, float strength, float noiseScale, Vector2 seedOffset)
+        {
+            float transition = 4f * paint * (1f - paint);
+            return Mathf.Clamp01(paint + EdgeNoise(positionXZ, noiseScale, seedOffset) * strength * transition);
+        }
+
+        // the layer with the largest share here, paint included: 0-3 are the bands, FirstPaintLayer + slot a paint slot; inside a transition the answer flips where the shares cross, not texel by texel
         public int SampleDominantLayer(Vector3 worldPosition)
         {
             Vector4 weights = SampleLayerWeights(worldPosition);
+            Vector2 paint = SamplePaint(worldPosition);
+            // C# twin of SagaTerrainPaintShares: slot 2 lies over slot 1, and both over the bands
+            float bandShare = (1f - paint.x) * (1f - paint.y);
+            float slot1Share = paint.x * (1f - paint.y);
+            float slot2Share = paint.y;
+
             int dominant = 0;
+            float dominantShare = weights[0] * bandShare;
             for (int i = 1; i < LayerCount; i++)
             {
-                if (weights[i] > weights[dominant])
+                if (weights[i] * bandShare > dominantShare)
+                {
                     dominant = i;
+                    dominantShare = weights[i] * bandShare;
+                }
             }
+            if (slot1Share > dominantShare)
+            {
+                dominant = FirstPaintLayer;
+                dominantShare = slot1Share;
+            }
+            if (slot2Share > dominantShare)
+                dominant = FirstPaintLayer + 1;
             return dominant;
         }
 
-        // the Standard material on the dominant layer, which is what footstep and effect tables usually key on; null if that slot is empty
+        // the Standard material on the dominant layer or paint slot, which is what footstep and effect tables usually key on; null if that slot is empty
         public Material SampleDominantLayerMaterial(Vector3 worldPosition)
         {
             int layer = SampleDominantLayer(worldPosition);
+            if (layer >= FirstPaintLayer)
+                return paintMaterials[layer - FirstPaintLayer];
             return layer < layerMaterials.Length ? layerMaterials[layer] : null;
         }
 

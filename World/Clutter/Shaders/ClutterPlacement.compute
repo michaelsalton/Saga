@@ -1,0 +1,253 @@
+// one thread per cell of a camera-snapped window, appending the pebbles that land on the terrain; dispatched once per clutter layer, each with its own cell size
+#pragma only_renderers d3d11 vulkan metal
+#pragma kernel Place
+
+#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+// the terrain shader's own band coverage, so pebbles lie exactly where each layer is drawn
+#include "Packages/com.saltbox.saga/World/Terrain/Shaders/TerrainBands.hlsl"
+
+// matches SagaClutter.ClutterInstance and SagaClutterInstance in ClutterInput.hlsl field for field
+struct SagaClutterInstance
+{
+    float3 position;
+    float yaw;
+    float3 up;
+    float scale;
+};
+
+AppendStructuredBuffer<SagaClutterInstance> _ClutterInstancesAppend;
+
+Texture2D<float> _ClutterHeightmap;
+// named after the texture, so it inherits the heightmap's bilinear clamp settings
+SamplerState sampler_ClutterHeightmap;
+// (1/width, 1/height, width, height); compute gets no automatic _TexelSize, so C# sets it
+float4 _ClutterHeightmapTexelSize;
+// (minX, minZ, size, originY), as SagaTerrain.TryGetSurfaceHeightmap returns it
+float4 _ClutterTerrainBounds;
+
+// world cell coordinates of the window's min corner
+int2 _ClutterWindowOrigin;
+uint _ClutterWindowCells;
+float _ClutterCellSize;
+float _ClutterDensity;
+float2 _ClutterScaleRange;
+uint _ClutterSeed;
+
+float2 _ClutterCameraXZ;
+// metres from the camera where pebbles end, and where they start shrinking toward that
+float _ClutterRadius;
+float _ClutterFadeStart;
+
+// (inward normal, offset) per plane: dot(plane.xyz, point) + plane.w is the signed distance, positive inside
+float4 _ClutterFrustumPlanes[6];
+// along the sun's rays, as far as the tallest pebble's shadow can land; zero for a layer that casts none
+float3 _ClutterShadowReach;
+// metres from the pivot to the mesh's farthest point at scale 1
+float _ClutterBoundingRadius;
+
+// 0 stands the mesh upright, 1 lays its +Y along the terrain normal
+float _ClutterAlignToGround;
+// metres at scale 1 the pivot sinks along up, so the ground's curvature under the footprint doesn't leave an edge floating
+float _ClutterEmbedDepth;
+
+// the terrain material's band settings, one component per layer; x (layer 0) is unused, since layer 0 owns no boundary
+float4 _ClutterBandStartHeight;
+float4 _ClutterBandTransitionWidth;
+float4 _ClutterBandEdgeNoise;
+float4 _ClutterBandEdgeNoiseScale;
+uint _ClutterLayerCount;
+// how many pebbles each terrain layer grows, x = layer 0
+float4 _ClutterLayerDensity;
+
+// the terrain's paint, one slot per channel, on the same grid corners as its heights
+Texture2D<float2> _ClutterPaintMap;
+// named after the texture, so it inherits the paint map's filtering and clamp
+SamplerState sampler_ClutterPaintMap;
+float4 _ClutterPaintMapTexelSize;
+// 1 for a paint slot with a material, 0 for one the terrain shader ignores
+float2 _ClutterPaintSlotMask;
+// how many pebbles each paint slot grows, x = slot 1
+float2 _ClutterPaintDensity;
+// the terrain material's per-slot edge breakup, so pebbles end along the same frayed edge the dirt is drawn with
+float2 _ClutterPaintNoise;
+float2 _ClutterPaintNoiseScale;
+
+// cosines of the slope angles where pebbles start thinning and where they're gone; the cosine falls as the slope steepens
+float _ClutterSlopeCosFull;
+float _ClutterSlopeCosBare;
+
+// what the bands keep, slot 1's share and slot 2's share, summing to 1, as the terrain draws them
+float3 PaintShares(float2 positionXZ, float2 terrainUV)
+{
+    // mip 0, the paint the brush laid down
+    float2 paint = _ClutterPaintMap.SampleLevel(sampler_ClutterPaintMap, SagaTerrainGridUV(terrainUV, _ClutterPaintMapTexelSize), 0) * _ClutterPaintSlotMask;
+    // full strength, unlike the terrain's distance fade: pebbles only exist near the camera, where the terrain hasn't started fading it
+    paint.x = SagaTerrainPaintBreakup(paint.x, positionXZ, _ClutterPaintNoise.x, _ClutterPaintNoiseScale.x, SAGA_TERRAIN_PAINT_SEED_1);
+    paint.y = SagaTerrainPaintBreakup(paint.y, positionXZ, _ClutterPaintNoise.y, _ClutterPaintNoiseScale.y, SAGA_TERRAIN_PAINT_SEED_2);
+    return SagaTerrainPaintShares(paint);
+}
+
+float GroundDensity(float worldHeight, float2 positionXZ, float3 paintShares)
+{
+    float coverage1 = _ClutterLayerCount > 1 ? SagaTerrainCoverage(worldHeight, positionXZ, _ClutterBandStartHeight.y, _ClutterBandTransitionWidth.y, _ClutterBandEdgeNoise.y, _ClutterBandEdgeNoiseScale.y, SAGA_TERRAIN_SEED_1) : 0.0;
+    float coverage2 = _ClutterLayerCount > 2 ? SagaTerrainCoverage(worldHeight, positionXZ, _ClutterBandStartHeight.z, _ClutterBandTransitionWidth.z, _ClutterBandEdgeNoise.z, _ClutterBandEdgeNoiseScale.z, SAGA_TERRAIN_SEED_2) : 0.0;
+    float coverage3 = _ClutterLayerCount > 3 ? SagaTerrainCoverage(worldHeight, positionXZ, _ClutterBandStartHeight.w, _ClutterBandTransitionWidth.w, _ClutterBandEdgeNoise.w, _ClutterBandEdgeNoiseScale.w, SAGA_TERRAIN_SEED_3) : 0.0;
+
+    // the terrain shader's stacking: each layer covers everything below it, so the shares sum to 1
+    float4 weights = float4(
+        (1.0 - coverage1) * (1.0 - coverage2) * (1.0 - coverage3),
+        coverage1 * (1.0 - coverage2) * (1.0 - coverage3),
+        coverage2 * (1.0 - coverage3),
+        coverage3);
+
+    // paint lies over the bands as the terrain draws it, so a painted path replaces the band's pebble density with its own
+    return dot(weights, _ClutterLayerDensity) * paintShares.x + dot(paintShares.yz, _ClutterPaintDensity);
+}
+
+// rise over run in x and z, for the slope test and the normal a pebble lies along
+float2 HeightGradient(float2 heightmapUV)
+{
+    float2 texel = _ClutterHeightmapTexelSize.xy;
+    float left = _ClutterHeightmap.SampleLevel(sampler_ClutterHeightmap, heightmapUV - float2(texel.x, 0.0), 0);
+    float right = _ClutterHeightmap.SampleLevel(sampler_ClutterHeightmap, heightmapUV + float2(texel.x, 0.0), 0);
+    float down = _ClutterHeightmap.SampleLevel(sampler_ClutterHeightmap, heightmapUV - float2(0.0, texel.y), 0);
+    float up = _ClutterHeightmap.SampleLevel(sampler_ClutterHeightmap, heightmapUV + float2(0.0, texel.y), 0);
+
+    // metres between neighbouring height samples: the heightmap's first and last texels sit on the terrain's edges
+    float spacing = _ClutterTerrainBounds.z / (_ClutterHeightmapTexelSize.z - 1.0);
+    // central differences, the same rise-over-run the terrain's shading normals use
+    return float2(right - left, up - down) / (2.0 * spacing);
+}
+
+float SlopeDensity(float2 gradient)
+{
+    // y of the normalised surface normal (-gx, 1, -gz): 1 on flat ground, 0 on a wall
+    float cosSlope = rsqrt(1.0 + dot(gradient, gradient));
+    return smoothstep(_ClutterSlopeCosBare, _ClutterSlopeCosFull, cosSlope);
+}
+
+// metres from a root to the ring it's compared against; sets the size of the hollows that count
+float _ClutterHollowRadius;
+// metres below the ring where the effect saturates
+float _ClutterHollowDepth;
+// density multiplier at a full crest (x) and in a full hollow (y); flat ground and even slopes keep 1
+float2 _ClutterCrestHollowDensity;
+
+// topographic position index: the ring's mean height minus the centre's, positive in a hollow and negative on a crest; on a plane the ring averages to the centre, so even slopes read 0
+float HollowDepth(float2 heightmapUV, float centerHeight)
+{
+    // heightmap uv per metre: N-1 texel spans cover the terrain's size, each 1/N of uv
+    float2 uvPerMetre = (_ClutterHeightmapTexelSize.zw - 1.0) * _ClutterHeightmapTexelSize.xy / _ClutterTerrainBounds.z;
+    float2 axis = _ClutterHollowRadius * uvPerMetre;
+    // diagonals pulled in so all eight taps sit on one circle, keeping a gully's response the same whichever way it runs
+    float2 diagonal = axis * 0.70710678;
+
+    float ringSum =
+        _ClutterHeightmap.SampleLevel(sampler_ClutterHeightmap, heightmapUV + float2( axis.x, 0.0), 0) +
+        _ClutterHeightmap.SampleLevel(sampler_ClutterHeightmap, heightmapUV + float2(-axis.x, 0.0), 0) +
+        _ClutterHeightmap.SampleLevel(sampler_ClutterHeightmap, heightmapUV + float2(0.0,  axis.y), 0) +
+        _ClutterHeightmap.SampleLevel(sampler_ClutterHeightmap, heightmapUV + float2(0.0, -axis.y), 0) +
+        _ClutterHeightmap.SampleLevel(sampler_ClutterHeightmap, heightmapUV + diagonal, 0) +
+        _ClutterHeightmap.SampleLevel(sampler_ClutterHeightmap, heightmapUV - diagonal, 0) +
+        _ClutterHeightmap.SampleLevel(sampler_ClutterHeightmap, heightmapUV + float2(diagonal.x, -diagonal.y), 0) +
+        _ClutterHeightmap.SampleLevel(sampler_ClutterHeightmap, heightmapUV + float2(-diagonal.x, diagonal.y), 0);
+    return ringSum * 0.125 - centerHeight;
+}
+
+float HollowDensity(float2 heightmapUV, float centerHeight)
+{
+    float position = clamp(HollowDepth(heightmapUV, centerHeight) / max(_ClutterHollowDepth, 1e-3), -1.0, 1.0);
+    return position >= 0.0
+        ? lerp(1.0, _ClutterCrestHollowDensity.y, position)
+        : lerp(1.0, _ClutterCrestHollowDensity.x, -position);
+}
+
+// the sphere swept along the shadow: outside a plane only if both the pebble and its shadow's far end are
+bool InView(float3 center, float radius)
+{
+    for (int i = 0; i < 6; i++)
+    {
+        float4 plane = _ClutterFrustumPlanes[i];
+        float signedDistance = dot(plane.xyz, center) + plane.w;
+        float shadowGain = max(0.0, dot(plane.xyz, _ClutterShadowReach));
+        if (signedDistance + shadowGain < -radius)
+            return false;
+    }
+    return true;
+}
+
+// Jarzynski & Olano 2020, JCGT: every output bit depends on every input bit
+uint3 Pcg3d(uint3 value)
+{
+    value = value * 1664525u + 1013904223u;
+    value.x += value.y * value.z;
+    value.y += value.z * value.x;
+    value.z += value.x * value.y;
+    value ^= value >> 16u;
+    value.x += value.y * value.z;
+    value.y += value.z * value.x;
+    value.z += value.x * value.y;
+    return value;
+}
+
+// the low 16 bits fit a float's 24-bit mantissa exactly, so the result never rounds up to 1
+float Unit16(uint bits)
+{
+    return (bits & 0xFFFFu) * (1.0 / 65536.0);
+}
+
+[numthreads(8, 8, 1)]
+void Place(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    // the dispatch rounds up to whole groups, so the last groups overhang the window
+    if (any(dispatchThreadId.xy >= _ClutterWindowCells))
+        return;
+
+    int2 cell = _ClutterWindowOrigin + int2(dispatchThreadId.xy);
+    // hashed from the world cell, not the thread, so a pebble stays put as the window slides with the camera; asuint keeps negative cells distinct
+    uint3 hash = Pcg3d(uint3(asuint(cell), _ClutterSeed));
+
+    float2 jitter = float2(Unit16(hash.x), Unit16(hash.x >> 16u));
+    float2 positionXZ = (float2(cell) + jitter) * _ClutterCellSize;
+
+    float distanceToCamera = distance(positionXZ, _ClutterCameraXZ);
+    // a circle, not the square window: the square's corners reach 41% farther than its sides
+    if (distanceToCamera >= _ClutterRadius)
+        return;
+    // shrink over the last stretch so the edge doesn't end on a line of full-size pebbles
+    float fade = saturate((_ClutterRadius - distanceToCamera) / max(_ClutterRadius - _ClutterFadeStart, 1e-3));
+
+    float2 terrainUV = (positionXZ - _ClutterTerrainBounds.xy) / _ClutterTerrainBounds.z;
+    if (any(terrainUV < 0.0) || any(terrainUV > 1.0))
+        return;
+
+    // texel 0 is the terrain's edge and texel N-1 the far edge, so uv is pulled in half a texel to land on texel centres
+    float2 heightmapUV = (terrainUV * (_ClutterHeightmapTexelSize.zw - 1.0) + 0.5) * _ClutterHeightmapTexelSize.xy;
+    // kept apart from the origin, since the hollow test compares it against raw ring samples
+    float rawHeight = _ClutterHeightmap.SampleLevel(sampler_ClutterHeightmap, heightmapUV, 0);
+    float height = rawHeight + _ClutterTerrainBounds.w;
+
+    float scale = lerp(_ClutterScaleRange.x, _ClutterScaleRange.y, Unit16(hash.y >> 16u)) * fade;
+    float3 ground = float3(positionXZ.x, height, positionXZ.y);
+    // tested at the ground point before the tilt is known; the pivot only moves by the embed depth, which the radius covers
+    if (!InView(ground, (_ClutterBoundingRadius + _ClutterEmbedDepth) * scale))
+        return;
+
+    // after the view test, which is six dot products against the bands' two dozen hashes; against the hash, not a fixed threshold, so 30% density is a random 30% of cells
+    float2 gradient = HeightGradient(heightmapUV);
+    float3 paintShares = PaintShares(positionXZ, terrainUV);
+    if (Unit16(hash.z) >= _ClutterDensity * GroundDensity(height, positionXZ, paintShares) * SlopeDensity(gradient) * HollowDensity(heightmapUV, rawHeight))
+        return;
+
+    float3 groundNormal = normalize(float3(-gradient.x, 1.0, -gradient.y));
+    // yaw alone on a slope leaves the downhill edge hanging in the air by radius * tan(slope); laying up along the normal puts the base flush with the ground's tangent plane
+    float3 up = normalize(lerp(float3(0.0, 1.0, 0.0), groundNormal, _ClutterAlignToGround));
+
+    SagaClutterInstance instance;
+    // along up, not world Y, so the sink is the same depth into a slope as into flat ground
+    instance.position = ground - up * (_ClutterEmbedDepth * scale);
+    instance.yaw = Unit16(hash.y) * TWO_PI;
+    instance.up = up;
+    instance.scale = scale;
+    _ClutterInstancesAppend.Append(instance);
+}

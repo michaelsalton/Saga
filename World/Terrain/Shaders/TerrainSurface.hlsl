@@ -303,6 +303,15 @@ void SagaAccumulateTerrainLayer(SagaTerrainLayer layer, half weight, inout SagaT
     _Layer##index##Roughness, _Layer##index##Metallic, _Layer##index##OcclusionStrength, \
     _Layer##index##MacroTiling, _Layer##index##MacroStrength)
 
+// each paint slot's brushed amount here, x = slot 1, y = slot 2; a slot without a material reads 0, since painting it would show the placeholder white
+half2 SagaTerrainSamplePaint(float2 positionXZ)
+{
+    float2 terrainUV = (positionXZ - _TerrainBounds.xy) / _TerrainBounds.z;
+    // implicit derivatives pick the mip, so a thin painted path far away averages into the ground around it instead of shimmering; callers keep this outside branches
+    half2 paint = SAMPLE_TEXTURE2D(_TerrainPaintMap, sampler_TerrainPaintMap, SagaTerrainGridUV(terrainUV, _TerrainPaintMap_TexelSize)).rg;
+    return paint * half2(_Layer4InUse, _Layer5InUse);
+}
+
 SagaSurface SagaSampleTerrainSurface(float3 positionWS, half3 geometricNormalWS, half3 viewDirWS)
 {
     // uvs run along world X and Z, so the tangent frame is built from those axes instead of the mesh's tangents, and stays right if the terrain is rotated
@@ -327,9 +336,19 @@ SagaSurface SagaSampleTerrainSurface(float3 positionWS, half3 geometricNormalWS,
     weights.y = coverage1 * (1.0h - coverage2) * (1.0h - coverage3);
     weights.x = (1.0h - coverage1) * (1.0h - coverage2) * (1.0h - coverage3);
 
-    // each layer's POM depth counts by its band share, so relief fades out across a boundary instead of stopping at a seam
+    // read before the march: paint slots have no relief, so a path painted over a POM layer has to take that layer's relief away with it
+    half2 paint = SagaTerrainSamplePaint(positionXZ);
+    // metres one pixel spans; noise finer than about two pixels aliases into sparkle, so each slot's breakup fades out between a quarter and a half of its scale
+    float pixelFootprint = max(length(positionDdx), length(positionDdy));
+    float breakupFade4 = saturate(2.0 - 4.0 * pixelFootprint / max(_Layer4PaintNoiseScale, 0.01));
+    float breakupFade5 = saturate(2.0 - 4.0 * pixelFootprint / max(_Layer5PaintNoiseScale, 0.01));
+    paint.x = half(SagaTerrainPaintBreakup(paint.x, positionXZ, _Layer4PaintNoise * breakupFade4, _Layer4PaintNoiseScale, SAGA_TERRAIN_PAINT_SEED_1));
+    paint.y = half(SagaTerrainPaintBreakup(paint.y, positionXZ, _Layer5PaintNoise * breakupFade5, _Layer5PaintNoiseScale, SAGA_TERRAIN_PAINT_SEED_2));
+    half bandShare = half(SagaTerrainPaintShares(paint).x);
+
+    // each layer's POM depth counts by its band share, so relief fades out across a boundary instead of stopping at a seam; paint takes its share out of every band
     float4 parallaxDepths = float4(_Layer0POM * _Layer0POMDepth, _Layer1POM * _Layer1POMDepth, _Layer2POM * _Layer2POMDepth, _Layer3POM * _Layer3POMDepth);
-    float parallaxDepth = dot(float4(weights), parallaxDepths);
+    float parallaxDepth = dot(float4(weights), parallaxDepths) * bandShare;
     // a few centimetres of relief is invisible past a few dozen metres, so the depth fades to zero at POM Distance and those pixels skip the march entirely; the fade spans the last quarter so the cut-off doesn't show as a line on the ground
     float cameraDistance = distance(positionWS, _WorldSpaceCameraPos);
     float fadeEnd = max(_POMFadeEnd, 1e-3);
@@ -390,12 +409,33 @@ SagaSurface SagaSampleTerrainSurface(float3 positionWS, half3 geometricNormalWS,
     resolvedHeight = lerp(resolvedHeight, heights.z, overlay);
     overlay = SagaTerrainHeightBlend(coverage3, resolvedHeight, heights.w, _Layer3HeightBlendStrength, _Layer3HeightBlendDepth);
     blended = half4(blended.xyz * (1.0h - overlay), overlay);
+    // the paint slots blend against the bands' finished surface, so the top band has to be folded in too
+    resolvedHeight = lerp(resolvedHeight, heights.w, overlay);
+
+    // paint slots stack over the resolved bands exactly as each band stacks over the one below, with the painted amount as coverage, so a painted path's edge breaks up around stones instead of crossfading
+    SagaTerrainLayerUV layerUV4 = SAGA_TERRAIN_UV(4, surfaceXZ);
+    SagaTerrainLayerUV layerUV5 = SAGA_TERRAIN_UV(5, surfaceXZ);
+    half2 paintHeights = 0.0h;
+    [branch] if (paint.x > 0.0h) paintHeights.x = SAGA_TERRAIN_HEIGHT(4, layerUV4);
+    [branch] if (paint.y > 0.0h) paintHeights.y = SAGA_TERRAIN_HEIGHT(5, layerUV5);
+
+    half2 paintBlended;
+    overlay = SagaTerrainHeightBlend(paint.x, resolvedHeight, paintHeights.x, _Layer4HeightBlendStrength, _Layer4HeightBlendDepth);
+    blended *= 1.0h - overlay;
+    paintBlended.x = overlay;
+    resolvedHeight = lerp(resolvedHeight, paintHeights.x, overlay);
+    overlay = SagaTerrainHeightBlend(paint.y, resolvedHeight, paintHeights.y, _Layer5HeightBlendStrength, _Layer5HeightBlendDepth);
+    blended *= 1.0h - overlay;
+    paintBlended.x *= 1.0h - overlay;
+    paintBlended.y = overlay;
 
     SagaTerrainLayer sum = (SagaTerrainLayer)0;
     [branch] if (blended.x > 0.0h) SagaAccumulateTerrainLayer(SAGA_TERRAIN_LAYER(0, layerUV0), blended.x, sum);
     [branch] if (blended.y > 0.0h) SagaAccumulateTerrainLayer(SAGA_TERRAIN_LAYER(1, layerUV1), blended.y, sum);
     [branch] if (blended.z > 0.0h) SagaAccumulateTerrainLayer(SAGA_TERRAIN_LAYER(2, layerUV2), blended.z, sum);
     [branch] if (blended.w > 0.0h) SagaAccumulateTerrainLayer(SAGA_TERRAIN_LAYER(3, layerUV3), blended.w, sum);
+    [branch] if (paintBlended.x > 0.0h) SagaAccumulateTerrainLayer(SAGA_TERRAIN_LAYER(4, layerUV4), paintBlended.x, sum);
+    [branch] if (paintBlended.y > 0.0h) SagaAccumulateTerrainLayer(SAGA_TERRAIN_LAYER(5, layerUV5), paintBlended.y, sum);
 
     SagaSurface surface;
     surface.albedo = sum.albedo;

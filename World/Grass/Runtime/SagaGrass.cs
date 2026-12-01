@@ -18,6 +18,7 @@ namespace Saga.World
             public float yaw;
             public float scale;
             public Vector2 terrainGradient;
+            public float height;
         }
 
         static readonly int InstancesId = Shader.PropertyToID("_GrassInstances");
@@ -43,6 +44,14 @@ namespace Saga.World
         static readonly int BandEdgeNoiseScaleId = Shader.PropertyToID("_GrassBandEdgeNoiseScale");
         static readonly int LayerCountId = Shader.PropertyToID("_GrassLayerCount");
         static readonly int LayerDensityId = Shader.PropertyToID("_GrassLayerDensity");
+        static readonly int PaintMapId = Shader.PropertyToID("_GrassPaintMap");
+        static readonly int PaintMapTexelSizeId = Shader.PropertyToID("_GrassPaintMapTexelSize");
+        static readonly int PaintSlotMaskId = Shader.PropertyToID("_GrassPaintSlotMask");
+        static readonly int PaintDensityId = Shader.PropertyToID("_GrassPaintDensity");
+        static readonly int PaintNoiseId = Shader.PropertyToID("_GrassPaintNoise");
+        static readonly int PaintNoiseScaleId = Shader.PropertyToID("_GrassPaintNoiseScale");
+        static readonly int PaintScaleId = Shader.PropertyToID("_GrassPaintScale");
+        static readonly int PaintFlattenId = Shader.PropertyToID("_GrassPaintFlatten");
         static readonly int CameraXZId = Shader.PropertyToID("_GrassCameraXZ");
         static readonly int RadiusId = Shader.PropertyToID("_GrassRadius");
         static readonly int FadeStartId = Shader.PropertyToID("_GrassFadeStart");
@@ -89,6 +98,15 @@ namespace Saga.World
 
         [Tooltip("How much grass each terrain layer grows, X = layer 0 (lowest band) to W = layer 3. 0 is bare, 1 is full. Inside a band transition the two layers' values blend.")]
         [SerializeField] Vector4 layerDensity = Vector4.one;
+
+        [Tooltip("How much grass each terrain paint slot grows, X = slot 1, Y = slot 2. 0 is bare, 1 is full. Painted ground takes its share away from the bands beneath it.")]
+        [SerializeField] Vector2 paintDensity = Vector2.zero;
+
+        [Tooltip("Clump size on each paint slot, X = slot 1, Y = slot 2, as a share of normal. Below 1 reads as trodden grass along paths.")]
+        [SerializeField] Vector2 paintScale = new Vector2(0.75f, 0.6f);
+
+        [Tooltip("How far each paint slot presses clumps down, X = slot 1, Y = slot 2. 0 leaves them standing, 1 squashes them flat. Unlike Paint Scale, only the height shrinks, so trodden tufts spread low instead of just getting smaller.")]
+        [SerializeField] Vector2 paintFlatten = new Vector2(0.35f, 0.5f);
 
         [Tooltip("Slope in degrees where grass starts thinning.")]
         [Range(0f, 90f)] [SerializeField] float slopeFull = 30f;
@@ -249,6 +267,16 @@ namespace Saga.World
             placement.SetVector(BandEdgeNoiseScaleId, bands.edgeNoiseScale);
             placement.SetInt(LayerCountId, bands.layerCount);
             placement.SetVector(LayerDensityId, layerDensity);
+            // fetched every frame: the terrain creates its paint map on the first stroke
+            Texture paintMap = terrain.PaintMap;
+            placement.SetTexture(kernel, PaintMapId, paintMap);
+            placement.SetVector(PaintMapTexelSizeId, new Vector4(1f / paintMap.width, 1f / paintMap.height, paintMap.width, paintMap.height));
+            placement.SetVector(PaintSlotMaskId, new Vector2(terrain.PaintSlotInUse(0) ? 1f : 0f, terrain.PaintSlotInUse(1) ? 1f : 0f));
+            placement.SetVector(PaintDensityId, paintDensity);
+            placement.SetVector(PaintNoiseId, bands.paintNoise);
+            placement.SetVector(PaintNoiseScaleId, bands.paintNoiseScale);
+            placement.SetVector(PaintScaleId, paintScale);
+            placement.SetVector(PaintFlattenId, paintFlatten);
 
             // smoothstep divides by the gap between its edges, so equal angles would give NaN density
             float bareAngle = Mathf.Max(slopeBare, slopeFull + 0.1f);
