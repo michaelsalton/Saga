@@ -42,6 +42,19 @@ namespace Saga.World
             return local.x >= 0f && local.y >= 0f && local.x <= builtData.Size && local.y <= builtData.Size;
         }
 
+        // the box any ground this terrain can hold fits inside: its square, and the full encodable height range around its origin; false until the terrain has been built
+        public bool TryGetWorldBounds(out Bounds bounds)
+        {
+            bounds = default;
+            if (builtData == null)
+                return false;
+            Vector3 origin = transform.position;
+            float bottom = origin.y + SagaTerrainData.MinHeight;
+            float top = origin.y + SagaTerrainData.MaxHeight;
+            bounds = new Bounds(new Vector3(origin.x, (bottom + top) * 0.5f, origin.z), new Vector3(builtData.Size, top - bottom, builtData.Size));
+            return true;
+        }
+
         // (minX, minZ, size, originY), the material's _TerrainBounds layout, so every shader reading a terrain heightmap shares one uv remap; the chunks are placed relative to this transform without rotation or scale, so its position alone locates the terrain
         Vector4 BoundsVector
         {

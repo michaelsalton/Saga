@@ -17,6 +17,8 @@ struct SagaGrassInstance
 };
 
 AppendStructuredBuffer<SagaGrassInstance> _GrassInstancesAppend;
+// the clumps near enough to cast shadows, drawn ShadowsOnly; past a few metres a blade is finer than a shadow texel, so it would only add flicker and cost
+AppendStructuredBuffer<SagaGrassInstance> _GrassShadowInstancesAppend;
 
 Texture2D<float> _GrassHeightmap;
 // named after the texture, so it inherits the heightmap's bilinear clamp settings
@@ -38,6 +40,15 @@ float2 _GrassCameraXZ;
 // metres from the camera where grass ends, and where it starts shrinking toward that
 float _GrassRadius;
 float _GrassFadeStart;
+
+// metres from the camera where grass stops casting shadows (0 casts none), and where its shadow casters start shrinking toward that
+float _GrassShadowRadius;
+float _GrassShadowFadeStart;
+
+// metres where clumps start dropping out and where the fewest are left, and the share kept from there on
+float _GrassThinStart;
+float _GrassThinEnd;
+float _GrassThinMinKeep;
 
 // (inward normal, offset) per plane: dot(plane.xyz, point) + plane.w is the signed distance, positive inside
 float4 _GrassFrustumPlanes[6];
@@ -162,14 +173,14 @@ float2 WaterEffect(float worldHeight, float2 positionXZ)
     return effect;
 }
 
-// the sphere swept along the shadow: outside a plane only if both the clump and its shadow's far end are
-bool InView(float3 root, float radius)
+// the sphere swept along shadowReach: outside a plane only if both the clump and its shadow's far end are; zero reach tests the clump alone
+bool InView(float3 root, float radius, float3 shadowReach)
 {
     for (int i = 0; i < 6; i++)
     {
         float4 plane = _GrassFrustumPlanes[i];
         float signedDistance = dot(plane.xyz, root) + plane.w;
-        float shadowGain = max(0.0, dot(plane.xyz, _GrassShadowReach));
+        float shadowGain = max(0.0, dot(plane.xyz, shadowReach));
         if (signedDistance + shadowGain < -radius)
             return false;
     }
@@ -217,6 +228,17 @@ void Place(uint3 dispatchThreadId : SV_DispatchThreadID)
     // shrink over the last stretch so the edge settles into the ground instead of ending on a line
     float fade = saturate((_GrassRadius - distanceToCamera) / max(_GrassRadius - _GrassFadeStart, 1e-3));
 
+    // the share of clumps kept at this distance; eased in, so the thinning has no starting ring
+    float keep = lerp(1.0, _GrassThinMinKeep, smoothstep(_GrassThinStart, _GrassThinEnd, distanceToCamera));
+    // hash.z's high bits, independent of the density test's low bits, so which clumps thin out doesn't depend on how dense the ground is
+    float thinHash = Unit16(hash.z >> 16u);
+    // before any texture read: past the thinning start this is where most cells end
+    if (thinHash >= keep)
+        return;
+    // clumps just under the line shrink, so one leaving as the camera walks away settles into the ground instead of vanishing; the band narrows to nothing as keep reaches 1, so thinning starts without a jump
+    float thinBand = 0.2 * min(keep, 1.0 - keep);
+    float thinFade = saturate((keep - thinHash) / max(thinBand, 1e-4));
+
     float2 terrainUV = (positionXZ - _GrassTerrainBounds.xy) / _GrassTerrainBounds.z;
     if (any(terrainUV < 0.0) || any(terrainUV > 1.0))
         return;
@@ -227,9 +249,14 @@ void Place(uint3 dispatchThreadId : SV_DispatchThreadID)
 
     float2 water = WaterEffect(height, positionXZ);
     // clumps shrink toward the beach the way they do toward the window edge, so the last ones don't stand full height
-    float scale = lerp(_GrassScaleRange.x, _GrassScaleRange.y, Unit16(hash.y >> 16u)) * fade * water.y;
+    // survivors widen by the share dropped (their height is restored below), so a distant patch covers as much screen with fewer clumps, and its blades stay wider than a pixel for longer
+    float scale = lerp(_GrassScaleRange.x, _GrassScaleRange.y, Unit16(hash.y >> 16u)) * fade * water.y * thinFade * rcp(keep);
     float3 root = float3(positionXZ.x, height, positionXZ.y);
-    if (!InView(root, _GrassClumpRadius * scale))
+    float clumpRadius = _GrassClumpRadius * scale;
+    bool drawn = InView(root, clumpRadius, 0.0);
+    // the clump's shadow can land in view while the clump itself is off screen, so the shadow list tests the swept sphere
+    bool castsShadow = distanceToCamera < _GrassShadowRadius && InView(root, clumpRadius, _GrassShadowReach);
+    if (!drawn && !castsShadow)
         return;
 
     // after the view test, which is six dot products against the bands' two dozen hashes; against the hash, not a fixed threshold, so 30% density is a random 30% of cells
@@ -244,7 +271,16 @@ void Place(uint3 dispatchThreadId : SV_DispatchThreadID)
     // after the view test, which used the untrodden size; trampling only shrinks, so that test stayed generous enough
     instance.scale = scale * (paintShares.x + dot(paintShares.yz, _GrassPaintScale));
     // kept off zero, since the grass shader divides by it to build the inverse transform
-    instance.height = max(1.0 - dot(paintShares.yz, saturate(_GrassPaintFlatten)), 0.05);
+    // times keep, which undoes the thinning's widening on the vertical axis: scale * height is the clump's world height
+    instance.height = max(1.0 - dot(paintShares.yz, saturate(_GrassPaintFlatten)), 0.05) * keep;
     instance.terrainGradient = gradient;
-    _GrassInstancesAppend.Append(instance);
+    if (drawn)
+        _GrassInstancesAppend.Append(instance);
+
+    if (castsShadow)
+    {
+        // shadows shrink into the ground over the last stretch, so where grass stops casting doesn't show as a ring that follows the camera
+        instance.scale *= saturate((_GrassShadowRadius - distanceToCamera) / max(_GrassShadowRadius - _GrassShadowFadeStart, 1e-3));
+        _GrassShadowInstancesAppend.Append(instance);
+    }
 }

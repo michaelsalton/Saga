@@ -1,6 +1,6 @@
 {
   "name": "com.saltbox.saga",
-  "version": "0.3.0",
+  "version": "0.4",
   "displayName": "Saga",
   "description": "Game framework for URP: a custom PBR rendering library, with world-building, gameplay, and UI built on top.",
   "unity": "7000.0",

@@ -1,3 +1,4 @@
+using Saga.Rendering;
 using UnityEditor;
 using UnityEngine;
 
@@ -51,8 +52,8 @@ namespace Saga.Tools.Editor
             Vector3 up = Vector3.up;
             if (alignToSurface)
             {
-                // rotates the object's own up onto the surface normal, keeping its heading as close as the tilt allows
-                target.rotation = Quaternion.FromToRotation(target.up, ground.normal) * target.rotation;
+                // rotates the object's surface-facing axis (up, or -forward on a decal projector) onto the normal, keeping its heading as close as the tilt allows
+                target.rotation = Quaternion.FromToRotation(SagaDecalOrientation.SurfaceAxis(target), ground.normal) * target.rotation;
                 up = ground.normal;
             }
 

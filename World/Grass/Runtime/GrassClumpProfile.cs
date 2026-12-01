@@ -79,9 +79,20 @@ namespace Saga.World
             var uvs = new Vector2[positions.Length];
             var triangles = new int[cardCount * rows * 6];
 
+            // a dealt deck instead of independent draws: every rect gets cardCount / rectCount cards, so four cards over four rects is one each; independent draws gave the whole field one lopsided mix, since every clump is this one mesh
+            int[] dealtRects = new int[cardCount];
+            for (int i = 0; i < cardCount; i++)
+                dealtRects[i] = i % atlasRectsPixels.Count;
+            // Fisher-Yates from the same seeded random, so the seed still decides which card gets which rect
+            for (int i = cardCount - 1; i > 0; i--)
+            {
+                int swapIndex = random.Next(i + 1);
+                (dealtRects[i], dealtRects[swapIndex]) = (dealtRects[swapIndex], dealtRects[i]);
+            }
+
             for (int i = 0; i < cardCount; i++)
             {
-                RectInt rect = atlasRectsPixels[random.Next(atlasRectsPixels.Count)];
+                RectInt rect = atlasRectsPixels[dealtRects[i]];
                 float uMin = (float)rect.xMin / atlasSize.x;
                 float uMax = (float)rect.xMax / atlasSize.x;
                 // image y runs top-down and Unity's v runs bottom-up, so the rectangle's bottom edge is the smaller v

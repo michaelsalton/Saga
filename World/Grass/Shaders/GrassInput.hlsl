@@ -2,7 +2,7 @@
 #define SAGA_GRASS_INPUT_INCLUDED
 
 // both must exist before Standard's input and passes are included, since the macros are expanded inside them
-#define SAGA_EXTRA_MATERIAL_PROPERTIES float _BranchResponse; float _FlutterResponse; float _GrassClumpHeight; half4 _DryTint; half _DryAmount; float _DryPatchSize; half _BrightnessVariation; half4 _TransmissionTint; half _TransmissionScale; half _TransmissionPower; half _TransmissionDistortion; float _TerrainNormalStart; float _TerrainNormalEnd; float _EdgeFadeStart; float _EdgeFadeEnd; float _CameraLean; float _CameraLeanRadius;
+#define SAGA_EXTRA_MATERIAL_PROPERTIES float _BranchResponse; float _FlutterResponse; float _GrassClumpHeight; half4 _DryTint; half _DryAmount; float _DryPatchSize; half _BrightnessVariation; half4 _TransmissionTint; half _TransmissionScale; half _TransmissionPower; half _TransmissionDistortion; float _TerrainNormalStart; float _TerrainNormalEnd; float _EdgeFadeStart; float _EdgeFadeEnd; float _CameraLean; float _CameraLeanRadius; half _RootShade; float _RootShadeHeight;
 // every Standard pass calls SAGA_ALPHA_CLIP(IN.uv) in a fragment whose input is named IN, so the clip position is read from there; the shadow pass swaps back to the plain clip
 #define SAGA_ALPHA_CLIP(uv) SagaGrassAlphaClip(uv, IN.positionHCS)
 // field by field: SagaSurface is declared after this file, so a function here can't take the whole struct
@@ -90,21 +90,47 @@ half3 SagaGrassVariation(half3 albedo)
     return albedo * brightness;
 }
 
-// a card seen edge-on is a thin line that gives the clump away, so it dissolves through its alpha before it gets there and the cards facing the camera fill in
-void SagaGrassAlphaClip(float2 uv, float4 positionHCS)
+// written at the top of the forward fragment and read back as its output alpha; Standard's Frag has no variable that carries it between the two
+static half sagaGrassCoverage = 1.0h;
+
+// a card seen edge-on is a thin line that gives the clump away, so it dissolves before it gets there and the cards facing the camera fill in; 1 face-on, 0 edge-on
+half SagaGrassFacingVisibility(float4 positionHCS)
 {
-#if defined(_ALPHATEST_ON)
-    half alpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).a * half(_BaseColor.a);
     // rebuilt from the pixel's screen position and depth, which every pass has, instead of a world position only the forward pass carries
     float3 positionWS = ComputeWorldSpacePosition(GetNormalizedScreenSpaceUV(positionHCS), positionHCS.z, UNITY_MATRIX_I_VP);
     // the drawn triangle's flat normal, so it follows the card as the wind bends it; either face can be the one seen, so its sign doesn't matter
     float3 faceNormal = normalize(cross(ddy(positionWS), ddx(positionWS)));
-    // 1 face-on, 0 edge-on: the cosine between the card's normal and the line of sight
+    // the cosine between the card's normal and the line of sight
     float facing = abs(dot(faceNormal, normalize(_WorldSpaceCameraPos - positionWS)));
-    half visible = half(saturate((facing - _EdgeFadeEnd) / max(_EdgeFadeStart - _EdgeFadeEnd, 1e-3)));
-    // past 1 so even fully opaque texels clip once the card is edge-on
-    half cutoff = lerp(1.01h, half(_Cutoff), visible);
-    clip(alpha - cutoff);
+    return half(saturate((facing - _EdgeFadeEnd) / max(_EdgeFadeStart - _EdgeFadeEnd, 1e-3)));
+}
+
+// share of the pixel's MSAA samples the blade should cover (Golus, "Anti-aliased Alpha Test: The Esoteric Alpha To Coverage")
+half SagaGrassCoverage(float2 uv, float4 positionHCS)
+{
+#if defined(_ALPHATEST_ON)
+    half alpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).a * half(_BaseColor.a);
+    // fwidth is how far alpha moves to the next pixel: up close a blade edge ramps over many pixels and far away under one, so dividing by it makes every edge one pixel wide with the cutoff at its middle
+    half coverage = saturate((alpha - half(_Cutoff)) / max(fwidth(alpha), 1e-4h) + 0.5h);
+    // after the sharpening, which would otherwise turn the dissolve back into a hard edge sweeping across the card
+    return coverage * SagaGrassFacingVisibility(positionHCS);
+#else
+    return 1.0h;
+#endif
+}
+
+// forward pass: the coverage leaves as output alpha for AlphaToMask; pixels no sample would keep are discarded so a quad with nothing to draw stops before lighting
+void SagaGrassCoverageClip(float2 uv, float4 positionHCS)
+{
+    sagaGrassCoverage = SagaGrassCoverage(uv, positionHCS);
+    clip(sagaGrassCoverage - 1e-3h);
+}
+
+// passes with one sample per pixel (depth texture, motion vectors) keep what the colour pass covers at least half of, so their edges sit on the drawn blade's
+void SagaGrassAlphaClip(float2 uv, float4 positionHCS)
+{
+#if defined(_ALPHATEST_ON)
+    clip(SagaGrassCoverage(uv, positionHCS) - 0.5h);
 #endif
 }
 
@@ -158,6 +184,17 @@ float SagaGrassGroundHeight(float2 positionXZ)
     // texel 0 sits on the terrain's edge, the same remap the placement compute uses, so a card's ground and its clump's root agree
     float2 heightmapUV = (terrainUV * (_GrassHeightmapTexelSize.zw - 1.0) + 0.5) * _GrassHeightmapTexelSize.xy;
     return SAMPLE_TEXTURE2D_LOD(_GrassHeightmap, sampler_GrassHeightmap, heightmapUV, 0).r + _GrassTerrainBounds.w;
+}
+
+// light reaching a blade's lower part has come through the blades above it, so a clump darkens toward its roots; 1 above the shaded band, 1 - Root Shade at the ground
+half SagaGrassRootShade(float3 positionWS)
+{
+    // from the ground under this pixel, not the clump root: every vertex was moved to its own ground height, so on a slope the root's height is off by the slope times the distance from it
+    float heightAboveGround = positionWS.y - SagaGrassGroundHeight(positionWS.xz);
+    // the setup function's vertical scale, so a trampled clump shades over its squashed height
+    float clumpHeightWS = _GrassClumpHeight * GetObjectToWorldMatrix()._m11;
+    float height01 = heightAboveGround * rcp(max(clumpHeightWS * _RootShadeHeight, 1e-4));
+    return lerp(1.0h - _RootShade, 1.0h, half(smoothstep(0.0, 1.0, saturate(height01))));
 }
 
 // every vertex shifted by its own ground's height above the clump root, so each card's bottom edge follows the slope while its blades stay upright

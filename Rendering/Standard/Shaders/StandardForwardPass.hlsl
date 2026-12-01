@@ -22,6 +22,8 @@
 #pragma multi_compile_fragment _ _SAGA_SSGI
 // URP's Surface Cache GI; set by URP's opaque pass whenever that renderer feature produced irradiance this frame
 #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
+// set by URP's Decal feature while its DBuffer holds decals; Saga only supports the Albedo Normal MAOS layout, so the other two layouts aren't compiled
+#pragma multi_compile_fragment _ _DBUFFER_MRT3
 
 #pragma shader_feature_local_fragment _WORLD_UV
 #pragma shader_feature_local_fragment _POM_ON
@@ -44,6 +46,7 @@
 #include "Packages/com.saltbox.saga/Rendering/Standard/Shaders/StandardLighting.hlsl"
 #include "Packages/com.saltbox.saga/Rendering/Standard/Shaders/StandardSurface.hlsl"
 #include "Packages/com.saltbox.saga/Rendering/ShaderLibrary/Fog.hlsl"
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DBuffer.hlsl"
 
 #if defined(_SAGA_SSGI)
 // a global written by ScreenSpaceGIRenderFeature each frame, so it lives outside UnityPerMaterial
@@ -56,6 +59,11 @@ TEXTURE2D(_SagaSSGITexture);
 
 #ifndef SAGA_LIGHTING
 #define SAGA_LIGHTING SagaStandardLighting
+#endif
+
+// a shader drawing with AlphaToMask swaps in its own coverage here, since that pass's output alpha picks the MSAA samples it writes
+#ifndef SAGA_OUTPUT_ALPHA
+#define SAGA_OUTPUT_ALPHA(alpha) (alpha)
 #endif
 
 // data views write the sRGB-decoded value, so after the target's sRGB encode the pixel equals the number: roughness 0.5 reads 128
@@ -149,6 +157,14 @@ half4 Frag(Varyings IN, FRONT_FACE_TYPE frontFace : FRONT_FACE_SEMANTIC) : SV_TA
 
     SAGA_MODIFY_SURFACE(surf, IN.positionWS);
 
+    // transparents aren't in the depth prepass, so the DBuffer under them holds decals projected onto whatever opaque is behind
+#if defined(_DBUFFER) && !defined(_SURFACE_TYPE_TRANSPARENT)
+    // the DBuffer stores smoothness, so roughness converts over and back
+    half smoothness = 1.0h - surf.roughness;
+    ApplyDecalMetallic(IN.positionHCS, surf.albedo, surf.normalWS, surf.metallic, surf.ao, smoothness);
+    surf.roughness = 1.0h - smoothness;
+#endif
+
     InputData inputData  = (InputData)0;
     inputData.positionWS  = IN.positionWS;
     inputData.normalWS = surf.normalWS;
@@ -189,7 +205,7 @@ half4 Frag(Varyings IN, FRONT_FACE_TYPE frontFace : FRONT_FACE_SEMANTIC) : SV_TA
 
     // returns before emission and fog, which belong to none of the terms being inspected
     if (_SagaSurfaceDebug != SAGA_SURFACE_DEBUG_OFF)
-        return half4(SagaSurfaceDebugColor(surf, col), 1.0h);
+        return half4(SagaSurfaceDebugColor(surf, col), SAGA_OUTPUT_ALPHA(1.0h));
 
     col += surf.emissive;
 
@@ -201,6 +217,6 @@ half4 Frag(Varyings IN, FRONT_FACE_TYPE frontFace : FRONT_FACE_SEMANTIC) : SV_TA
         half alpha = 1.0h;
     #endif
 
-        return half4(col, alpha);
+        return half4(col, SAGA_OUTPUT_ALPHA(alpha));
     }
 #endif

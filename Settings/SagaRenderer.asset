@@ -31,6 +31,20 @@ MonoBehaviour:
     SecondDenoiserPass: 1
     DebugView: 0
     DebugExposure: 28.4
+--- !u!114 &-7582515209552648074
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb9f2fe3baf0e8c46bf390df937e6187, type: 3}
+  m_Name: ScreenSpaceReflectionRendererFeature
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.ScreenSpaceReflectionRendererFeature
+  m_Active: 1
+  afterOpaque: 0
 --- !u!114 &-836653446168976740
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -126,7 +140,9 @@ MonoBehaviour:
   - {fileID: -12131599934528438}
   - {fileID: 3763711887171510594}
   - {fileID: -836653446168976740}
-  m_RendererFeatureMap: 3bc2717937d301899687d90d59213cfe4a6458c75fe6d4ff42e1c53705643b349ce2fd9c1f9c63f4l
+  - {fileID: 4641603982383516983}
+  - {fileID: -7582515209552648074}
+  m_RendererFeatureMap: 3bc2717937d301899687d90d59213cfe4a6458c75fe6d4ff42e1c53705643b349ce2fd9c1f9c63f4370d02ce3a4a6a4076289e3e977ec596l
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 18d39981fff4528449373c39eb9b9631, type: 2}
   m_AssetVersion: 3
@@ -173,3 +189,24 @@ MonoBehaviour:
   m_Active: 1
   underwaterShader: {fileID: 4800000, guid: 3856ff0e550b85144b016e3aa19fb8d7, type: 3}
   injectionPoint: 550
+--- !u!114 &4641603982383516983
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1614fc811f8f184697d9bee70ab9fe5, type: 3}
+  m_Name: DecalRendererFeature
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.DecalRendererFeature
+  m_Active: 1
+  m_Settings:
+    technique: 1
+    maxDrawDistance: 1000
+    decalLayers: 0
+    dBufferSettings:
+      surfaceData: 2
+    screenSpaceSettings:
+      normalBlend: 0

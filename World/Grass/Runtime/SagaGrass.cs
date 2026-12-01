@@ -26,6 +26,12 @@ namespace Saga.World
         static readonly int CameraPositionId = Shader.PropertyToID("_GrassCameraPosition");
         static readonly int PreviousCameraPositionId = Shader.PropertyToID("_GrassCameraPositionPrevious");
         static readonly int AppendId = Shader.PropertyToID("_GrassInstancesAppend");
+        static readonly int ShadowAppendId = Shader.PropertyToID("_GrassShadowInstancesAppend");
+        static readonly int ShadowRadiusId = Shader.PropertyToID("_GrassShadowRadius");
+        static readonly int ShadowFadeStartId = Shader.PropertyToID("_GrassShadowFadeStart");
+        static readonly int ThinStartId = Shader.PropertyToID("_GrassThinStart");
+        static readonly int ThinEndId = Shader.PropertyToID("_GrassThinEnd");
+        static readonly int ThinMinKeepId = Shader.PropertyToID("_GrassThinMinKeep");
         static readonly int HeightmapId = Shader.PropertyToID("_GrassHeightmap");
         static readonly int HeightmapTexelSizeId = Shader.PropertyToID("_GrassHeightmapTexelSize");
         static readonly int TerrainBoundsId = Shader.PropertyToID("_GrassTerrainBounds");
@@ -63,6 +69,10 @@ namespace Saga.World
         static readonly int PondBoundsId = Shader.PropertyToID("_GrassPondBounds");
         static readonly int PondHeightsId = Shader.PropertyToID("_GrassPondHeights");
         static readonly int PondCountId = Shader.PropertyToID("_GrassPondCount");
+        static readonly int GroundTintId = Shader.PropertyToID("_GrassGroundTint");
+        static readonly int GroundLayerDensityId = Shader.PropertyToID("_GrassGroundLayerDensity");
+        static readonly int GroundPaintDensityId = Shader.PropertyToID("_GrassGroundPaintDensity");
+        static readonly int GroundSlopeCosId = Shader.PropertyToID("_GrassGroundSlopeCos");
 
         // must match SAGA_GRASS_MAX_PONDS in GrassPlacement.compute
         const int MaxPonds = 8;
@@ -148,17 +158,56 @@ namespace Saga.World
 
         [SerializeField] ShadowCastingMode castShadows = ShadowCastingMode.On;
 
-        sealed class CameraBuffers
+        [Tooltip("Metres from the camera within which grass casts shadows; 0 casts none. Past a few metres a blade is finer than a shadow-map texel, so its shadow only flickers as the wind moves it. Casters shrink into the ground over the last quarter.")]
+        [Min(0f)] [SerializeField] float shadowDistance = 12f;
+
+        [Tooltip("Metres from the camera where clumps start dropping out. The survivors widen to cover the same share of the screen.")]
+        [Min(0f)] [SerializeField] float thinStart = 20f;
+
+        [Tooltip("Metres from the camera where the fewest clumps are left.")]
+        [Min(0f)] [SerializeField] float thinEnd = 100f;
+
+        [Tooltip("Share of clumps kept from Thin End on. Each survivor is 1 / this as wide, so 0.25 draws a quarter of the clumps at four times the width.")]
+        [Range(0.05f, 1f)] [SerializeField] float thinMinKeep = 0.25f;
+
+        [Tooltip("Colour the terrain moves toward wherever this grass grows, at every distance. Dark, so the gaps between blades read as shade at their roots; past the grass window it's all that shows of the field, so match it to the grass seen from afar. Alpha is how far the ground moves, 0 leaves the terrain alone.")]
+        [SerializeField] Color groundTint = new Color(0.22f, 0.2f, 0.1f, 0.6f);
+
+        // one append list and the indirect draw that reads it
+        sealed class IndirectDraw
         {
             public GraphicsBuffer instances;
             public GraphicsBuffer arguments;
             public readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
             public int capacity;
-            // this camera's position at its last draw, for the motion vectors of the grass it parts; per camera because each camera leans the grass away from itself
-            public Vector3 previousCameraPosition;
-            public bool hasPreviousCameraPosition;
             // the clump mesh is rebuilt in place, so the mesh reference alone can't say the index count changed
             public uint uploadedIndexCount;
+
+            public void Ensure(int requiredCapacity, Mesh mesh)
+            {
+                // one clump per cell at most, so a buffer the size of the cells it covers can't overflow
+                if (capacity != requiredCapacity)
+                {
+                    Release();
+                    instances = new GraphicsBuffer(GraphicsBuffer.Target.Append, requiredCapacity, Marshal.SizeOf<GrassInstance>());
+                    arguments = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, 1, GraphicsBuffer.IndirectDrawIndexedArgs.size);
+                    properties.SetBuffer(InstancesId, instances);
+                    capacity = requiredCapacity;
+                    uploadedIndexCount = 0;
+                }
+
+                uint indexCount = mesh.GetIndexCount(0);
+                if (indexCount != uploadedIndexCount)
+                {
+                    var drawArguments = new GraphicsBuffer.IndirectDrawIndexedArgs[1];
+                    drawArguments[0].indexCountPerInstance = indexCount;
+                    drawArguments[0].startIndex = mesh.GetIndexStart(0);
+                    drawArguments[0].baseVertexIndex = mesh.GetBaseVertex(0);
+                    // instanceCount goes in as 0 and CopyCount overwrites it after this frame's dispatch
+                    arguments.SetData(drawArguments);
+                    uploadedIndexCount = indexCount;
+                }
+            }
 
             public void Release()
             {
@@ -167,6 +216,23 @@ namespace Saga.World
                 instances = null;
                 arguments = null;
                 capacity = 0;
+            }
+        }
+
+        sealed class CameraBuffers
+        {
+            // every clump in view, drawn without shadows
+            public readonly IndirectDraw visible = new IndirectDraw();
+            // the clumps near enough to cast, drawn ShadowsOnly
+            public readonly IndirectDraw shadow = new IndirectDraw();
+            // this camera's position at its last draw, for the motion vectors of the grass it parts; per camera because each camera leans the grass away from itself
+            public Vector3 previousCameraPosition;
+            public bool hasPreviousCameraPosition;
+
+            public void Release()
+            {
+                visible.Release();
+                shadow.Release();
             }
         }
 
@@ -189,6 +255,8 @@ namespace Saga.World
         void OnDisable()
         {
             RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
+            // globals outlive the component, so without this the terrain stays tinted for grass that's no longer drawn
+            Shader.SetGlobalColor(GroundTintId, Color.clear);
             foreach (CameraBuffers buffers in cameraBuffers.Values)
                 buffers.Release();
             cameraBuffers.Clear();
@@ -241,7 +309,11 @@ namespace Saga.World
                 return;
 
             int cells = Mathf.CeilToInt(windowHalfWidth * 2f / cellSize);
-            CameraBuffers buffers = GetBuffers(camera, cells * cells, mesh);
+            bool castsShadows = castShadows != ShadowCastingMode.Off && shadowDistance > 0f;
+            float shadowRadius = castsShadows ? Mathf.Min(shadowDistance, windowHalfWidth) : 0f;
+            // the cells a circle of that radius can touch, plus one for the window's snap to whole cells; at least one, since the kernel binds the buffer even when nothing casts
+            int shadowCells = Mathf.Clamp(Mathf.CeilToInt(shadowRadius * 2f / cellSize) + 1, 1, cells);
+            CameraBuffers buffers = GetBuffers(camera, cells * cells, shadowCells * shadowCells, mesh);
 
             Vector3 cameraPosition = camera.transform.position;
             // floor, not a cast: truncation sends -0.3 and +0.3 to the same cell, making cell 0 twice as wide
@@ -249,8 +321,10 @@ namespace Saga.World
             int originZ = Mathf.FloorToInt(cameraPosition.z / cellSize) - cells / 2;
 
             int kernel = placement.FindKernel("Place");
-            buffers.instances.SetCounterValue(0);
-            placement.SetBuffer(kernel, AppendId, buffers.instances);
+            buffers.visible.instances.SetCounterValue(0);
+            buffers.shadow.instances.SetCounterValue(0);
+            placement.SetBuffer(kernel, AppendId, buffers.visible.instances);
+            placement.SetBuffer(kernel, ShadowAppendId, buffers.shadow.instances);
             placement.SetTexture(kernel, HeightmapId, heightmap);
             placement.SetVector(HeightmapTexelSizeId, new Vector4(1f / heightmap.width, 1f / heightmap.height, heightmap.width, heightmap.height));
             placement.SetVector(TerrainBoundsId, terrainBounds);
@@ -283,6 +357,12 @@ namespace Saga.World
             placement.SetFloat(SlopeCosFullId, Mathf.Cos(slopeFull * Mathf.Deg2Rad));
             placement.SetFloat(SlopeCosBareId, Mathf.Cos(bareAngle * Mathf.Deg2Rad));
 
+            // the terrain shader works out the same grass share per pixel, so it gets the densities the compute does; global, because the terrain's material isn't this component's to write
+            Shader.SetGlobalColor(GroundTintId, groundTint);
+            Shader.SetGlobalVector(GroundLayerDensityId, layerDensity);
+            Shader.SetGlobalVector(GroundPaintDensityId, paintDensity);
+            Shader.SetGlobalVector(GroundSlopeCosId, new Vector2(Mathf.Cos(slopeFull * Mathf.Deg2Rad), Mathf.Cos(bareAngle * Mathf.Deg2Rad)));
+
             // far below any terrain when there's no water, so every root reads as dry
             placement.SetFloat(WaterHeightId, water != null ? water.position.y : -1e9f);
             placement.SetVector(OceanShoreId, oceanShore.Packed);
@@ -309,6 +389,12 @@ namespace Saga.World
             placement.SetVector(CameraXZId, new Vector2(cameraPosition.x, cameraPosition.z));
             placement.SetFloat(RadiusId, windowHalfWidth);
             placement.SetFloat(FadeStartId, windowHalfWidth - edgeFade);
+            placement.SetFloat(ShadowRadiusId, shadowRadius);
+            placement.SetFloat(ShadowFadeStartId, shadowRadius * 0.75f);
+            placement.SetFloat(ThinStartId, thinStart);
+            // smoothstep divides by the gap between its edges, so equal distances would give NaN
+            placement.SetFloat(ThinEndId, Mathf.Max(thinEnd, thinStart + 0.1f));
+            placement.SetFloat(ThinMinKeepId, thinMinKeep);
 
             GeometryUtility.CalculateFrustumPlanes(camera, FrustumPlanes);
             for (int i = 0; i < 6; i++)
@@ -322,7 +408,7 @@ namespace Saga.World
 
             Vector3 shadowReach = Vector3.zero;
             Light sun = RenderSettings.sun;
-            if (sun != null && castShadows != ShadowCastingMode.Off)
+            if (sun != null && castsShadows)
             {
                 Vector3 rayDirection = sun.transform.forward;
                 // a tip at height h travels h / sin(elevation) along the ray to the ground; floored so a setting sun can't stretch it without bound
@@ -335,71 +421,82 @@ namespace Saga.World
             int groups = (cells + 7) / 8;
             placement.Dispatch(kernel, groups, groups, 1);
             // instanceCount is the args' second uint, so the counter lands 4 bytes in
-            GraphicsBuffer.CopyCount(buffers.instances, buffers.arguments, sizeof(uint));
+            GraphicsBuffer.CopyCount(buffers.visible.instances, buffers.visible.arguments, sizeof(uint));
+            GraphicsBuffer.CopyCount(buffers.shadow.instances, buffers.shadow.arguments, sizeof(uint));
 
             Bounds clumpBounds = mesh.bounds;
-            // object-space height of the tallest tip, so the shader's 0-1 sway height matches this mesh
-            buffers.properties.SetFloat(ClumpHeightId, Mathf.Max(clumpBounds.max.y, 1e-4f));
-            // this camera's own position for the near-camera lean; the shadow pass renders from the sun, so it can't rely on the built-in camera position
-            buffers.properties.SetVector(CameraPositionId, cameraPosition);
             // the first draw has no past, so it reports no lean motion instead of a jump from the origin
             if (!buffers.hasPreviousCameraPosition) buffers.previousCameraPosition = cameraPosition;
-            buffers.properties.SetVector(PreviousCameraPositionId, buffers.previousCameraPosition);
+            SetDrawProperties(buffers.visible.properties, clumpBounds, cameraPosition, buffers.previousCameraPosition, heightmap, terrainBounds);
+            SetDrawProperties(buffers.shadow.properties, clumpBounds, cameraPosition, buffers.previousCameraPosition, heightmap, terrainBounds);
             buffers.previousCameraPosition = cameraPosition;
             buffers.hasPreviousCameraPosition = true;
-            // the placement compute's terrain inputs, so each card sinks or lifts to the ground under its own vertices
-            buffers.properties.SetTexture(HeightmapId, heightmap);
-            buffers.properties.SetVector(HeightmapTexelSizeId, new Vector4(1f / heightmap.width, 1f / heightmap.height, heightmap.width, heightmap.height));
-            buffers.properties.SetVector(TerrainBoundsId, terrainBounds);
 
-            // the camera stands inside this box, so the view never culls it; the height only has to keep shadow-caster culling from rejecting hills in the window
-            float horizontalReach = windowHalfWidth + Mathf.Max(clumpBounds.extents.x, clumpBounds.extents.z) * scaleRange.y + 1f;
-            var drawBounds = new Bounds(cameraPosition, new Vector3(horizontalReach * 2f, 1000f, horizontalReach * 2f));
+            // thinned clumps far out are up to 1 / thinMinKeep as wide
+            float clumpReach = Mathf.Max(clumpBounds.extents.x, clumpBounds.extents.z) * scaleRange.y / thinMinKeep;
 
-            var renderParams = new RenderParams(material)
+            // ShadowsOnly asks for the grass's shadow without the grass, so the visible list isn't drawn
+            if (castShadows != ShadowCastingMode.ShadowsOnly)
             {
-                camera = camera,
-                worldBounds = drawBounds,
-                matProps = buffers.properties,
-                shadowCastingMode = castShadows,
-                receiveShadows = true,
-                layer = gameObject.layer,
-                // per object, so URP runs the shader's MotionVectors pass on this draw; the default covers camera motion only
-                motionVectorMode = MotionVectorGenerationMode.Object,
-            };
-            Graphics.RenderMeshIndirect(renderParams, mesh, buffers.arguments);
+                var visibleParams = new RenderParams(material)
+                {
+                    camera = camera,
+                    worldBounds = DrawBounds(cameraPosition, windowHalfWidth + clumpReach),
+                    matProps = buffers.visible.properties,
+                    // the shadow list casts for it, so this draw stays out of every cascade
+                    shadowCastingMode = ShadowCastingMode.Off,
+                    receiveShadows = true,
+                    layer = gameObject.layer,
+                    // per object, so URP runs the shader's MotionVectors pass on this draw; the default covers camera motion only
+                    motionVectorMode = MotionVectorGenerationMode.Object,
+                };
+                Graphics.RenderMeshIndirect(visibleParams, mesh, buffers.visible.arguments);
+            }
+
+            if (castsShadows)
+            {
+                var shadowParams = new RenderParams(material)
+                {
+                    camera = camera,
+                    // as tight as the casters, so URP skips the cascades this box doesn't reach
+                    worldBounds = DrawBounds(cameraPosition, shadowRadius + clumpReach),
+                    matProps = buffers.shadow.properties,
+                    shadowCastingMode = ShadowCastingMode.ShadowsOnly,
+                    layer = gameObject.layer,
+                };
+                Graphics.RenderMeshIndirect(shadowParams, mesh, buffers.shadow.arguments);
+            }
         }
 
-        CameraBuffers GetBuffers(Camera camera, int capacity, Mesh mesh)
+        // the camera stands inside this box, so the view never culls it; the height only has to keep shadow-caster culling from rejecting hills in the window
+        static Bounds DrawBounds(Vector3 cameraPosition, float horizontalReach)
+        {
+            float width = (horizontalReach + 1f) * 2f;
+            return new Bounds(cameraPosition, new Vector3(width, 1000f, width));
+        }
+
+        static void SetDrawProperties(MaterialPropertyBlock properties, Bounds clumpBounds, Vector3 cameraPosition, Vector3 previousCameraPosition, Texture heightmap, Vector4 terrainBounds)
+        {
+            // object-space height of the tallest tip, so the shader's 0-1 sway height matches this mesh
+            properties.SetFloat(ClumpHeightId, Mathf.Max(clumpBounds.max.y, 1e-4f));
+            // this camera's own position for the near-camera lean; the shadow pass renders from the sun, so it can't rely on the built-in camera position
+            properties.SetVector(CameraPositionId, cameraPosition);
+            properties.SetVector(PreviousCameraPositionId, previousCameraPosition);
+            // the placement compute's terrain inputs, so each card sinks or lifts to the ground under its own vertices
+            properties.SetTexture(HeightmapId, heightmap);
+            properties.SetVector(HeightmapTexelSizeId, new Vector4(1f / heightmap.width, 1f / heightmap.height, heightmap.width, heightmap.height));
+            properties.SetVector(TerrainBoundsId, terrainBounds);
+        }
+
+        CameraBuffers GetBuffers(Camera camera, int visibleCapacity, int shadowCapacity, Mesh mesh)
         {
             if (!cameraBuffers.TryGetValue(camera, out CameraBuffers buffers))
             {
                 buffers = new CameraBuffers();
                 cameraBuffers.Add(camera, buffers);
             }
-
-            // one clump per cell at most, so a buffer the size of the window can't overflow
-            if (buffers.capacity != capacity)
-            {
-                buffers.Release();
-                buffers.instances = new GraphicsBuffer(GraphicsBuffer.Target.Append, capacity, Marshal.SizeOf<GrassInstance>());
-                buffers.arguments = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, 1, GraphicsBuffer.IndirectDrawIndexedArgs.size);
-                buffers.properties.SetBuffer(InstancesId, buffers.instances);
-                buffers.capacity = capacity;
-                buffers.uploadedIndexCount = 0;
-            }
-
-            uint indexCount = mesh.GetIndexCount(0);
-            if (indexCount != buffers.uploadedIndexCount)
-            {
-                var arguments = new GraphicsBuffer.IndirectDrawIndexedArgs[1];
-                arguments[0].indexCountPerInstance = indexCount;
-                arguments[0].startIndex = mesh.GetIndexStart(0);
-                arguments[0].baseVertexIndex = mesh.GetBaseVertex(0);
-                // instanceCount goes in as 0 and CopyCount overwrites it after this frame's dispatch
-                buffers.arguments.SetData(arguments);
-                buffers.uploadedIndexCount = indexCount;
-            }
+            buffers.visible.Ensure(visibleCapacity, mesh);
+            buffers.shadow.Ensure(shadowCapacity, mesh);
             return buffers;
         }
     }

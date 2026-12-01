@@ -25,7 +25,8 @@ half3 SagaGrassLighting(InputData inputData, half3 geometricNormalWS, half3 albe
     Light main = GetMainLight(inputData.shadowCoord, inputData.positionWS, inputData.shadowMask);
     // counted as direct diffuse, so the debug view's direct-diffuse mode shows it and the others hide it
     col += SagaGrassTransmission(inputData.normalWS, inputData.viewDirectionWS, main, albedo) * SagaLightingTermMask().x;
-    return col;
+    // on the whole result: the blades above block sun, sky and the light passing through alike, whereas Standard's ao reaches indirect light only
+    return col * SagaGrassRootShade(inputData.positionWS);
 }
 
 #define SAGA_LIGHTING SagaGrassLighting

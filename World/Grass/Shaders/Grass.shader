@@ -40,6 +40,10 @@ Shader "Saga/Grass"
         _TransmissionPower ("Transmission Focus", Range(1, 16)) = 4
         _TransmissionDistortion ("Transmission Distortion", Range(0, 1)) = 0.3
 
+        [Header(Root Shade)]
+        _RootShade ("Root Shade", Range(0, 1)) = 0.6
+        _RootShadeHeight ("Root Shade Height (share of clump)", Range(0.01, 1)) = 0.6
+
         [Header(Distance)]
         _TerrainNormalStart ("Terrain Normal Start (m)", Float) = 5
         _TerrainNormalEnd ("Terrain Normal End (m)", Float) = 18
@@ -73,12 +77,18 @@ Shader "Saga/Grass"
             ZWrite On
             ZTest LEqual
             Cull [_Cull]
+            // output alpha picks how many MSAA samples the pixel writes, so blade edges cut from the atlas get one step per sample instead of all-or-nothing
+            AlphaToMask On
 
             HLSLPROGRAM
             #pragma target 4.5
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma instancing_options procedural:SagaGrassSetupInstance
+            // coverage instead of a cutoff test; the other passes keep SagaGrassAlphaClip
+            #undef SAGA_ALPHA_CLIP
+            #define SAGA_ALPHA_CLIP(uv) SagaGrassCoverageClip(uv, IN.positionHCS)
+            #define SAGA_OUTPUT_ALPHA(alpha) sagaGrassCoverage
             #include_with_pragmas "Packages/com.saltbox.saga/World/Grass/Shaders/GrassLighting.hlsl"
             #include_with_pragmas "Packages/com.saltbox.saga/Rendering/Standard/Shaders/StandardForwardPass.hlsl"
             ENDHLSL

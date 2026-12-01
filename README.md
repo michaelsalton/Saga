@@ -49,10 +49,11 @@ Code is grouped by feature: everything a feature owns (C#, shaders, editor code)
 | `Rendering/Lighting/` | — | Time of day, sky, reflection probes, screen-space GI |
 | `Rendering/Camera/` | — | Camera basis, pixel camera, display settings |
 | `Rendering/Post/` | — | Quantize, outline, backdrop blur, colour-vision filter |
+| `Rendering/Decals/` | — | `Saga/Decal`, the DBuffer projector shader for URP's Decal feature, and GameObject > Saga > Decal |
 | `Rendering/Debug/` | — | Buffer debug view, furnace test |
 | `Rendering/Warmup/` | — | Pipeline state precaching from traced `GraphicsStateCollection`s, compiled under the main menu and finished under the loading cover |
 | `Rendering/Editor/` | `Saga.Rendering.Editor` | The editor assembly; each feature's `Editor/` folder joins it through an `.asmref` |
-| `World/` | `Saga.World` | Features that live in the world: Water, Grass, Terrain, Foliage, Wind, roads, splines |
+| `World/` | `Saga.World` | Features that live in the world: Water, Grass, Terrain, Foliage, Wind, roads, splines, decal scatter and rule-based decal placer |
 | `World/Editor/` | `Saga.World.Editor` | The editor assembly; each feature's `Editor/` folder joins it through an `.asmref` |
 | `Audio/` | `Saga.Audio` | Mixer buses and their volumes, pause, and music that crossfades across scene loads; references nothing else in Saga, so Gameplay and UI can both use it |
 | `Gameplay/` | `Saga.Gameplay` | Player, camera, interaction, saving, settings |

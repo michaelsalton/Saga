@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using Saga.Rendering;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Splines;
@@ -225,6 +226,7 @@ namespace Saga.World
                             _ => Quaternion.LookRotation(forward, Vector3.up),
                         };
                         rotation = Quaternion.AngleAxis(yawRoll * yawJitter, Vector3.up) * rotation;
+                        if (SagaDecalOrientation.Projects(prefab)) rotation = SagaDecalOrientation.FromUpright(rotation);
 
                         // keeps the prefab link so edits to the source prefab still propagate
                         var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, transform);
