@@ -6,7 +6,12 @@ namespace Saga.Gameplay
     [DisallowMultipleComponent]
     public class InteractionMarker : MonoBehaviour
     {
+        public enum MarkerStyle { Dot, Beacon }
+
         static readonly List<InteractionMarker> active = new();
+
+        [SerializeField] MarkerStyle style = MarkerStyle.Dot;
+        public MarkerStyle Style => style;
         public static IReadOnlyList<InteractionMarker> Active => active;
 
         // the occlusion test lets a ray stop on this object's own colliders

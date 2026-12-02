@@ -63,6 +63,8 @@ namespace Saga.UI
             int shown = 0;
             foreach (var marker in InteractionMarker.Active)
             {
+                // beacon-style markers are drawn in the world by InteractionBeacons
+                if (marker.Style == InteractionMarker.MarkerStyle.Beacon) continue;
                 // the prompt takes over for whatever the interactor has focused
                 if (ReferenceEquals(marker.Interactable, interactor.Focused)) continue;
                 Bounds bounds = marker.Bounds;
