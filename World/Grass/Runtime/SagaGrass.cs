@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Serialization;
 
 namespace Saga.World
 {
@@ -16,9 +17,9 @@ namespace Saga.World
         {
             public Vector3 position;
             public float yaw;
-            public float scale;
+            public float widthScale;
+            public float heightScale;
             public Vector2 terrainGradient;
-            public float height;
         }
 
         static readonly int InstancesId = Shader.PropertyToID("_GrassInstances");
@@ -29,9 +30,10 @@ namespace Saga.World
         static readonly int ShadowAppendId = Shader.PropertyToID("_GrassShadowInstancesAppend");
         static readonly int ShadowRadiusId = Shader.PropertyToID("_GrassShadowRadius");
         static readonly int ShadowFadeStartId = Shader.PropertyToID("_GrassShadowFadeStart");
-        static readonly int ThinStartId = Shader.PropertyToID("_GrassThinStart");
-        static readonly int ThinEndId = Shader.PropertyToID("_GrassThinEnd");
-        static readonly int ThinMinKeepId = Shader.PropertyToID("_GrassThinMinKeep");
+        static readonly int FarWidthScaleId = Shader.PropertyToID("_GrassFarWidthScale");
+        static readonly int FarHeightScaleId = Shader.PropertyToID("_GrassFarHeightScale");
+        static readonly int ThinAmountId = Shader.PropertyToID("_GrassThinAmount");
+        static readonly int ThinDistanceId = Shader.PropertyToID("_GrassThinDistance");
         static readonly int HeightmapId = Shader.PropertyToID("_GrassHeightmap");
         static readonly int HeightmapTexelSizeId = Shader.PropertyToID("_GrassHeightmapTexelSize");
         static readonly int TerrainBoundsId = Shader.PropertyToID("_GrassTerrainBounds");
@@ -39,28 +41,12 @@ namespace Saga.World
         static readonly int WindowCellsId = Shader.PropertyToID("_GrassWindowCells");
         static readonly int CellSizeId = Shader.PropertyToID("_GrassCellSize");
         static readonly int DensityId = Shader.PropertyToID("_GrassDensity");
-        static readonly int ScaleRangeId = Shader.PropertyToID("_GrassScaleRange");
         static readonly int SeedId = Shader.PropertyToID("_GrassSeed");
         static readonly int FrustumPlanesId = Shader.PropertyToID("_GrassFrustumPlanes");
         static readonly int ShadowReachId = Shader.PropertyToID("_GrassShadowReach");
         static readonly int ClumpRadiusId = Shader.PropertyToID("_GrassClumpRadius");
-        static readonly int BandStartHeightId = Shader.PropertyToID("_GrassBandStartHeight");
-        static readonly int BandTransitionWidthId = Shader.PropertyToID("_GrassBandTransitionWidth");
-        static readonly int BandEdgeNoiseId = Shader.PropertyToID("_GrassBandEdgeNoise");
-        static readonly int BandEdgeNoiseScaleId = Shader.PropertyToID("_GrassBandEdgeNoiseScale");
-        static readonly int LayerCountId = Shader.PropertyToID("_GrassLayerCount");
-        static readonly int LayerDensityId = Shader.PropertyToID("_GrassLayerDensity");
-        static readonly int PaintMapId = Shader.PropertyToID("_GrassPaintMap");
-        static readonly int PaintMapTexelSizeId = Shader.PropertyToID("_GrassPaintMapTexelSize");
-        static readonly int PaintSlotMaskId = Shader.PropertyToID("_GrassPaintSlotMask");
-        static readonly int PaintDensityId = Shader.PropertyToID("_GrassPaintDensity");
-        static readonly int PaintNoiseId = Shader.PropertyToID("_GrassPaintNoise");
-        static readonly int PaintNoiseScaleId = Shader.PropertyToID("_GrassPaintNoiseScale");
-        static readonly int PaintScaleId = Shader.PropertyToID("_GrassPaintScale");
-        static readonly int PaintFlattenId = Shader.PropertyToID("_GrassPaintFlatten");
         static readonly int CameraXZId = Shader.PropertyToID("_GrassCameraXZ");
         static readonly int RadiusId = Shader.PropertyToID("_GrassRadius");
-        static readonly int FadeStartId = Shader.PropertyToID("_GrassFadeStart");
         static readonly int SlopeCosFullId = Shader.PropertyToID("_GrassSlopeCosFull");
         static readonly int SlopeCosBareId = Shader.PropertyToID("_GrassSlopeCosBare");
         static readonly int WaterHeightId = Shader.PropertyToID("_GrassWaterHeight");
@@ -70,8 +56,6 @@ namespace Saga.World
         static readonly int PondHeightsId = Shader.PropertyToID("_GrassPondHeights");
         static readonly int PondCountId = Shader.PropertyToID("_GrassPondCount");
         static readonly int GroundTintId = Shader.PropertyToID("_GrassGroundTint");
-        static readonly int GroundLayerDensityId = Shader.PropertyToID("_GrassGroundLayerDensity");
-        static readonly int GroundPaintDensityId = Shader.PropertyToID("_GrassGroundPaintDensity");
         static readonly int GroundSlopeCosId = Shader.PropertyToID("_GrassGroundSlopeCos");
 
         // must match SAGA_GRASS_MAX_PONDS in GrassPlacement.compute
@@ -94,29 +78,15 @@ namespace Saga.World
         [Tooltip("The terrain whose surface heightmap the roots are placed on.")]
         [SerializeField] SagaTerrain terrain;
 
-        [Tooltip("Metres from the camera to the window's edge. Buffer memory grows with its square.")]
-        [Min(1f)] [SerializeField] float windowHalfWidth = 20f;
-
-        [Tooltip("Metres over which clumps shrink to nothing at the window's edge.")]
-        [Min(0f)] [SerializeField] float edgeFade = 5f;
+        [Tooltip("Metres from the camera where grass ends. Buffer memory and placement cost grow with its square.")]
+        [FormerlySerializedAs("windowHalfWidth")]
+        [Range(1f, 500f)] [SerializeField] float renderDistance = 20f;
 
         [Tooltip("Metres per cell; at most one clump per cell.")]
         [Min(0.1f)] [SerializeField] float cellSize = 0.5f;
 
-        [Tooltip("Share of cells that grow a clump where the ground is fully grassy.")]
+        [Tooltip("Share of cells that grow a clump on flat, dry ground.")]
         [Range(0f, 1f)] [SerializeField] float density = 1f;
-
-        [Tooltip("How much grass each terrain layer grows, X = layer 0 (lowest band) to W = layer 3. 0 is bare, 1 is full. Inside a band transition the two layers' values blend.")]
-        [SerializeField] Vector4 layerDensity = Vector4.one;
-
-        [Tooltip("How much grass each terrain paint slot grows, X = slot 1, Y = slot 2. 0 is bare, 1 is full. Painted ground takes its share away from the bands beneath it.")]
-        [SerializeField] Vector2 paintDensity = Vector2.zero;
-
-        [Tooltip("Clump size on each paint slot, X = slot 1, Y = slot 2, as a share of normal. Below 1 reads as trodden grass along paths.")]
-        [SerializeField] Vector2 paintScale = new Vector2(0.75f, 0.6f);
-
-        [Tooltip("How far each paint slot presses clumps down, X = slot 1, Y = slot 2. 0 leaves them standing, 1 squashes them flat. Unlike Paint Scale, only the height shrinks, so trodden tufts spread low instead of just getting smaller.")]
-        [SerializeField] Vector2 paintFlatten = new Vector2(0.35f, 0.5f);
 
         [Tooltip("Slope in degrees where grass starts thinning.")]
         [Range(0f, 90f)] [SerializeField] float slopeFull = 30f;
@@ -150,28 +120,33 @@ namespace Saga.World
         [Tooltip("Pond water renderers, at most 8. Each thins grass inside its XZ bounds, measured from its transform's height. The mesh must be flat at local Y = 0, and should reach past the shore onto ground above the beach line, or the grass ends on a straight line at its edge.")]
         [SerializeField] Renderer[] ponds;
 
-        [Tooltip("Smallest and largest clump scale.")]
-        [SerializeField] Vector2 scaleRange = new Vector2(0.8f, 1.2f);
+        [Tooltip("Clump width past Thin Distance, as a share of normal, the same everywhere. 1 keeps every clump the same width.")]
+        [FormerlySerializedAs("farScale")]
+        [Range(0.1f, 10f)] [SerializeField] float farWidthScale = 1f;
+
+        [Tooltip("Clump height past Thin Distance, as a share of normal, the same everywhere. 1 keeps every clump the same height.")]
+        [FormerlySerializedAs("farScale")]
+        [Range(0.1f, 10f)] [SerializeField] float farHeightScale = 1f;
+
+        [Tooltip("Share of clumps removed past Thin Distance, the same everywhere. 0 keeps every clump, 0.5 removes half, 1 removes all.")]
+        [Range(0f, 1f)] [SerializeField] float thinAmount = 0f;
+
+        [Tooltip("Metres from the camera where Thin Amount, Far Width Scale and Far Height Scale take over. 0 applies them everywhere; at or past Render Distance, none of them apply.")]
+        [Range(0f, 500f)] [SerializeField] float thinDistance = 20f;
 
         [Tooltip("Feeds the cell hash. Change it for a different arrangement.")]
         [SerializeField] int seed = 1;
 
         [SerializeField] ShadowCastingMode castShadows = ShadowCastingMode.On;
 
-        [Tooltip("Metres from the camera within which grass casts shadows; 0 casts none. Past a few metres a blade is finer than a shadow-map texel, so its shadow only flickers as the wind moves it. Casters shrink into the ground over the last quarter.")]
-        [Min(0f)] [SerializeField] float shadowDistance = 12f;
-
-        [Tooltip("Metres from the camera where clumps start dropping out. The survivors widen to cover the same share of the screen.")]
-        [Min(0f)] [SerializeField] float thinStart = 20f;
-
-        [Tooltip("Metres from the camera where the fewest clumps are left.")]
-        [Min(0f)] [SerializeField] float thinEnd = 100f;
-
-        [Tooltip("Share of clumps kept from Thin End on. Each survivor is 1 / this as wide, so 0.25 draws a quarter of the clumps at four times the width.")]
-        [Range(0.05f, 1f)] [SerializeField] float thinMinKeep = 0.25f;
+        [Tooltip("Metres from the camera within which grass casts shadows; 0 casts none. Past a few metres a blade is finer than a shadow-map texel, so its shadow only flickers as it moves. Casters shrink into the ground over the last quarter.")]
+        [Range(0f, 100f)] [SerializeField] float shadowDistance = 12f;
 
         [Tooltip("Colour the terrain moves toward wherever this grass grows, at every distance. Dark, so the gaps between blades read as shade at their roots; past the grass window it's all that shows of the field, so match it to the grass seen from afar. Alpha is how far the ground moves, 0 leaves the terrain alone.")]
         [SerializeField] Color groundTint = new Color(0.22f, 0.2f, 0.1f, 0.6f);
+
+        [Tooltip("Debug: the Scene view places grass from this camera's position and frustum, so you can orbit outside it and watch its culling. Leave empty for normal placement.")]
+        [SerializeField] Camera debugCullingCamera;
 
         // one append list and the indirect draw that reads it
         sealed class IndirectDraw
@@ -243,8 +218,16 @@ namespace Saga.World
         Mesh clumpMesh;
         GrassClumpProfile builtProfile;
         int builtVersion;
-        // farthest vertex from the root; wind swings vertices around the root at their rest distance, so this bounds every wind state
+        // farthest vertex from the root at rest; the placement cull pads it for the camera lean
         float clumpRadius;
+
+        // set by the dev overlay while it's shown, so a session without it never reads buffers back
+        public static bool ReadBackCounts { get; set; }
+
+        // the Game camera's counts, a few frames old
+        public uint VisibleInstanceCount { get; private set; }
+        public uint ShadowInstanceCount { get; private set; }
+        public uint TrianglesPerClump => clumpMesh != null ? clumpMesh.GetIndexCount(0) / 3 : 0;
 
         // drawn per camera as it starts rendering: edit-mode Update doesn't run on every Scene view repaint, so a draw queued there would blink in and out
         void OnEnable()
@@ -305,17 +288,17 @@ namespace Saga.World
             // fetched every frame: a terrain rebuild at a new resolution replaces the texture
             if (!terrain.TryGetSurfaceHeightmap(out Texture2D heightmap, out Vector4 terrainBounds))
                 return;
-            if (!terrain.TryGetBands(out SagaTerrain.Bands bands))
-                return;
 
-            int cells = Mathf.CeilToInt(windowHalfWidth * 2f / cellSize);
+            int cells = Mathf.CeilToInt(renderDistance * 2f / cellSize);
             bool castsShadows = castShadows != ShadowCastingMode.Off && shadowDistance > 0f;
-            float shadowRadius = castsShadows ? Mathf.Min(shadowDistance, windowHalfWidth) : 0f;
+            float shadowRadius = castsShadows ? Mathf.Min(shadowDistance, renderDistance) : 0f;
             // the cells a circle of that radius can touch, plus one for the window's snap to whole cells; at least one, since the kernel binds the buffer even when nothing casts
             int shadowCells = Mathf.Clamp(Mathf.CeilToInt(shadowRadius * 2f / cellSize) + 1, 1, cells);
             CameraBuffers buffers = GetBuffers(camera, cells * cells, shadowCells * shadowCells, mesh);
 
-            Vector3 cameraPosition = camera.transform.position;
+            // the Scene view borrows the debug camera's viewpoint for placement, so what that camera culls shows up as missing grass from outside
+            Camera cullingCamera = camera.cameraType == CameraType.SceneView && debugCullingCamera != null ? debugCullingCamera : camera;
+            Vector3 cameraPosition = cullingCamera.transform.position;
             // floor, not a cast: truncation sends -0.3 and +0.3 to the same cell, making cell 0 twice as wide
             int originX = Mathf.FloorToInt(cameraPosition.x / cellSize) - cells / 2;
             int originZ = Mathf.FloorToInt(cameraPosition.z / cellSize) - cells / 2;
@@ -332,35 +315,15 @@ namespace Saga.World
             placement.SetInt(WindowCellsId, cells);
             placement.SetFloat(CellSizeId, cellSize);
             placement.SetFloat(DensityId, density);
-            placement.SetVector(ScaleRangeId, scaleRange);
             placement.SetInt(SeedId, seed);
-
-            placement.SetVector(BandStartHeightId, bands.startHeight);
-            placement.SetVector(BandTransitionWidthId, bands.transitionWidth);
-            placement.SetVector(BandEdgeNoiseId, bands.edgeNoise);
-            placement.SetVector(BandEdgeNoiseScaleId, bands.edgeNoiseScale);
-            placement.SetInt(LayerCountId, bands.layerCount);
-            placement.SetVector(LayerDensityId, layerDensity);
-            // fetched every frame: the terrain creates its paint map on the first stroke
-            Texture paintMap = terrain.PaintMap;
-            placement.SetTexture(kernel, PaintMapId, paintMap);
-            placement.SetVector(PaintMapTexelSizeId, new Vector4(1f / paintMap.width, 1f / paintMap.height, paintMap.width, paintMap.height));
-            placement.SetVector(PaintSlotMaskId, new Vector2(terrain.PaintSlotInUse(0) ? 1f : 0f, terrain.PaintSlotInUse(1) ? 1f : 0f));
-            placement.SetVector(PaintDensityId, paintDensity);
-            placement.SetVector(PaintNoiseId, bands.paintNoise);
-            placement.SetVector(PaintNoiseScaleId, bands.paintNoiseScale);
-            placement.SetVector(PaintScaleId, paintScale);
-            placement.SetVector(PaintFlattenId, paintFlatten);
 
             // smoothstep divides by the gap between its edges, so equal angles would give NaN density
             float bareAngle = Mathf.Max(slopeBare, slopeFull + 0.1f);
             placement.SetFloat(SlopeCosFullId, Mathf.Cos(slopeFull * Mathf.Deg2Rad));
             placement.SetFloat(SlopeCosBareId, Mathf.Cos(bareAngle * Mathf.Deg2Rad));
 
-            // the terrain shader works out the same grass share per pixel, so it gets the densities the compute does; global, because the terrain's material isn't this component's to write
+            // the terrain shader works out the same grass share per pixel, so it gets the slope limits the compute does; global, because the terrain's material isn't this component's to write
             Shader.SetGlobalColor(GroundTintId, groundTint);
-            Shader.SetGlobalVector(GroundLayerDensityId, layerDensity);
-            Shader.SetGlobalVector(GroundPaintDensityId, paintDensity);
             Shader.SetGlobalVector(GroundSlopeCosId, new Vector2(Mathf.Cos(slopeFull * Mathf.Deg2Rad), Mathf.Cos(bareAngle * Mathf.Deg2Rad)));
 
             // far below any terrain when there's no water, so every root reads as dry
@@ -387,16 +350,15 @@ namespace Saga.World
             placement.SetInt(PondCountId, pondCount);
 
             placement.SetVector(CameraXZId, new Vector2(cameraPosition.x, cameraPosition.z));
-            placement.SetFloat(RadiusId, windowHalfWidth);
-            placement.SetFloat(FadeStartId, windowHalfWidth - edgeFade);
+            placement.SetFloat(RadiusId, renderDistance);
             placement.SetFloat(ShadowRadiusId, shadowRadius);
             placement.SetFloat(ShadowFadeStartId, shadowRadius * 0.75f);
-            placement.SetFloat(ThinStartId, thinStart);
-            // smoothstep divides by the gap between its edges, so equal distances would give NaN
-            placement.SetFloat(ThinEndId, Mathf.Max(thinEnd, thinStart + 0.1f));
-            placement.SetFloat(ThinMinKeepId, thinMinKeep);
+            placement.SetFloat(FarWidthScaleId, farWidthScale);
+            placement.SetFloat(FarHeightScaleId, farHeightScale);
+            placement.SetFloat(ThinAmountId, thinAmount);
+            placement.SetFloat(ThinDistanceId, thinDistance);
 
-            GeometryUtility.CalculateFrustumPlanes(camera, FrustumPlanes);
+            GeometryUtility.CalculateFrustumPlanes(cullingCamera, FrustumPlanes);
             for (int i = 0; i < 6; i++)
             {
                 Vector3 normal = FrustumPlanes[i].normal;
@@ -413,7 +375,7 @@ namespace Saga.World
                 Vector3 rayDirection = sun.transform.forward;
                 // a tip at height h travels h / sin(elevation) along the ray to the ground; floored so a setting sun can't stretch it without bound
                 float sinElevation = Mathf.Max(-rayDirection.y, 0.1f);
-                shadowReach = rayDirection * (mesh.bounds.max.y * scaleRange.y / sinElevation);
+                shadowReach = rayDirection * (mesh.bounds.max.y * Mathf.Max(farHeightScale, 1f) / sinElevation);
             }
             placement.SetVector(ShadowReachId, shadowReach);
 
@@ -424,6 +386,20 @@ namespace Saga.World
             GraphicsBuffer.CopyCount(buffers.visible.instances, buffers.visible.arguments, sizeof(uint));
             GraphicsBuffer.CopyCount(buffers.shadow.instances, buffers.shadow.arguments, sizeof(uint));
 
+            // Game camera only: the Scene view places its own window, and mixing the two would make the count jump
+            if (ReadBackCounts && camera.cameraType == CameraType.Game)
+            {
+                AsyncGPUReadback.Request(buffers.visible.arguments, request =>
+                {
+                    // the component can be destroyed before the copy lands
+                    if (this != null && !request.hasError) VisibleInstanceCount = request.GetData<uint>()[1];
+                });
+                AsyncGPUReadback.Request(buffers.shadow.arguments, request =>
+                {
+                    if (this != null && !request.hasError) ShadowInstanceCount = request.GetData<uint>()[1];
+                });
+            }
+
             Bounds clumpBounds = mesh.bounds;
             // the first draw has no past, so it reports no lean motion instead of a jump from the origin
             if (!buffers.hasPreviousCameraPosition) buffers.previousCameraPosition = cameraPosition;
@@ -432,8 +408,8 @@ namespace Saga.World
             buffers.previousCameraPosition = cameraPosition;
             buffers.hasPreviousCameraPosition = true;
 
-            // thinned clumps far out are up to 1 / thinMinKeep as wide
-            float clumpReach = Mathf.Max(clumpBounds.extents.x, clumpBounds.extents.z) * scaleRange.y / thinMinKeep;
+            // a Far Width above 1 makes the outer clumps the widest
+            float clumpReach = Mathf.Max(clumpBounds.extents.x, clumpBounds.extents.z) * Mathf.Max(farWidthScale, 1f);
 
             // ShadowsOnly asks for the grass's shadow without the grass, so the visible list isn't drawn
             if (castShadows != ShadowCastingMode.ShadowsOnly)
@@ -441,7 +417,7 @@ namespace Saga.World
                 var visibleParams = new RenderParams(material)
                 {
                     camera = camera,
-                    worldBounds = DrawBounds(cameraPosition, windowHalfWidth + clumpReach),
+                    worldBounds = DrawBounds(cameraPosition, renderDistance + clumpReach),
                     matProps = buffers.visible.properties,
                     // the shadow list casts for it, so this draw stays out of every cascade
                     shadowCastingMode = ShadowCastingMode.Off,
@@ -477,7 +453,7 @@ namespace Saga.World
 
         static void SetDrawProperties(MaterialPropertyBlock properties, Bounds clumpBounds, Vector3 cameraPosition, Vector3 previousCameraPosition, Texture heightmap, Vector4 terrainBounds)
         {
-            // object-space height of the tallest tip, so the shader's 0-1 sway height matches this mesh
+            // object-space height of the tallest tip, so the shader's 0-1 lean height matches this mesh
             properties.SetFloat(ClumpHeightId, Mathf.Max(clumpBounds.max.y, 1e-4f));
             // this camera's own position for the near-camera lean; the shadow pass renders from the sun, so it can't rely on the built-in camera position
             properties.SetVector(CameraPositionId, cameraPosition);

@@ -17,6 +17,14 @@ namespace Saga.UI
         readonly Label valueLabel;
         float step;
         string format = "0.##";
+        // matches --duration-medium; set here because the glide runs in code, through the inner slider's value
+        const float GlideSeconds = 0.12f;
+        float shownValue;
+        bool hasShownValue;
+        bool draggingTrack;
+        float glideFrom;
+        float glideStart;
+        IVisualElementScheduledItem glide;
 
         [UxmlAttribute]
         public float LowValue
@@ -73,22 +81,55 @@ namespace Saga.UI
         {
             float snapped = Snap(newValue);
             base.SetValueWithoutNotify(snapped);
-            track.SetValueWithoutNotify(snapped);
-            RefreshValueLabel();
+            // a drag already has the handle under the mouse, and a value bound in before the page is on screen has nothing to glide from
+            if (draggingTrack || panel == null || !hasShownValue) ShowValue(snapped);
+            else GlideTo();
         }
+
+        // the cue's pitch follows the value, low at the bottom of the range and high at the top
+        protected override float CuePosition => Mathf.InverseLerp(LowValue, HighValue, value);
 
         void OnTrackChanged(ChangeEvent<float> changeEvent)
         {
             // this field owns value and raises its own ChangeEvent; letting the inner one bubble would report it twice
             changeEvent.StopPropagation();
+            draggingTrack = true;
             value = Snap(changeEvent.newValue);
+            draggingTrack = false;
+        }
+
+        // the handle and readout ease from what's shown to the new value instead of jumping; the value itself has already changed
+        void GlideTo()
+        {
+            glideFrom = shownValue;
+            // unscaled: the pause menu sets the time scale to 0
+            glideStart = Time.unscaledTime;
+            glide ??= schedule.Execute(GlideTick).Every(0);
+            glide.Resume();
+        }
+
+        void GlideTick()
+        {
+            float progress = Mathf.Clamp01((Time.unscaledTime - glideStart) / GlideSeconds);
+            // ease-out cubic, the same curve as --ease-out
+            float eased = 1f - (1f - progress) * (1f - progress) * (1f - progress);
+            ShowValue(Mathf.Lerp(glideFrom, value, eased));
+            if (progress >= 1f) glide.Pause();
+        }
+
+        void ShowValue(float shown)
+        {
+            shownValue = shown;
+            hasShownValue = true;
+            track.SetValueWithoutNotify(shown);
+            RefreshValueLabel();
         }
 
         void OnNavigationMove(NavigationMoveEvent moveEvent)
         {
             int direction = HorizontalDirection(moveEvent);
             if (direction == 0) return;
-            StepTo(Snap(value + direction * Nudge()));
+            StepTo(Snap(value + direction * Nudge() * HeldStepMultiplier(direction)));
             ConsumeNavigation(moveEvent);
         }
 
@@ -105,6 +146,7 @@ namespace Saga.UI
             return Mathf.Clamp(raw, Mathf.Min(LowValue, HighValue), Mathf.Max(LowValue, HighValue));
         }
 
-        void RefreshValueLabel() => valueLabel.text = value.ToString(format, CultureInfo.InvariantCulture);
+        // what's shown, which trails value for a moment while gliding
+        void RefreshValueLabel() => valueLabel.text = shownValue.ToString(format, CultureInfo.InvariantCulture);
     }
 }

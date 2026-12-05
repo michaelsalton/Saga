@@ -11,6 +11,8 @@ namespace Saga.UI
         public PauseScreen(VisualTreeAsset template, UIScreen settingsScreen, UIScreen creditsScreen, UIScreen saveScreen, UIScreen loadScreen, UIScreen photoScreen, Action quitToMenu) : base(template)
         {
             Root.Q<Button>("resume").clicked += Close;
+            // the bottom bar's Back for the mouse; Cancel already closes the screen through the stack, so the action doesn't trigger on input
+            Root.Q<Button>("back").clicked += Close;
             // no save controller or template, no slot screen; the button goes rather than opening nothing
             var saveButton = Root.Q<Button>("save");
             if (saveScreen != null) saveButton.clicked += () => Open(saveScreen);

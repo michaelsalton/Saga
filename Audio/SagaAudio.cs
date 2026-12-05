@@ -7,9 +7,8 @@ namespace Saga.Audio
 {
     public static class SagaAudio
     {
-        // the project's own config under any Resources/Saga folder wins; the package's default is the fallback, under a different path so Resources.Load never has two to pick between
-        const string ConfigResourcePath = "Saga/AudioConfig";
-        const string DefaultConfigResourcePath = "SagaDefaults/AudioConfig";
+        // the package's own config, in Defaults/Resources
+        const string ConfigResourcePath = "AudioConfig";
         // the mixer's floor; log10 of zero is minus infinity, so silence has to be clamped to something
         const float SilentDecibels = -80f;
         // below this the decibel value is already under the floor
@@ -47,7 +46,7 @@ namespace Saga.Audio
             get
             {
                 if (configLoaded) return config;
-                config = Resources.Load<AudioConfig>(ConfigResourcePath) ?? Resources.Load<AudioConfig>(DefaultConfigResourcePath);
+                config = Resources.Load<AudioConfig>(ConfigResourcePath);
                 configLoaded = true;
                 return config;
             }
@@ -76,7 +75,7 @@ namespace Saga.Audio
         internal static void OnFirstFrame()
         {
             ready = true;
-            if (Config == null) Debug.LogWarning($"No Resources/{ConfigResourcePath} or Resources/{DefaultConfigResourcePath} asset; only master volume applies, through the listener.");
+            if (Config == null) Debug.LogWarning($"No Resources/{ConfigResourcePath} asset; only master volume applies, through the listener.");
             foreach (AudioBus bus in Enum.GetValues(typeof(AudioBus)))
             {
                 // checked once here instead of on every slider tick, which would repeat the warning per drag

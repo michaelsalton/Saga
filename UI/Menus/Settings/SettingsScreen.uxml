@@ -1,42 +1,47 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:saga="Saga.UI">
-    <saga:MenuPanel>
+    <saga:MenuPanel class="settings-home">
         <Bindings>
-            <UnityEngine.Localization.LocalizedString property="Title" table="SagaUI" entry="menu.settings" />
+            <Unity.Localization.LocalizedString property="Title" table="SagaUI" entry="menu.settings" />
         </Bindings>
         <saga:MenuButton name="display" class="default-focus">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="settings.display" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="settings.display" />
             </Bindings>
         </saga:MenuButton>
         <saga:MenuButton name="graphics">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="settings.graphics" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="settings.graphics" />
             </Bindings>
         </saga:MenuButton>
         <saga:MenuButton name="controls">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="settings.controls" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="settings.controls" />
             </Bindings>
         </saga:MenuButton>
         <saga:MenuButton name="key-bindings">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="settings.key_bindings" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="settings.key_bindings" />
             </Bindings>
         </saga:MenuButton>
         <saga:MenuButton name="audio">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="settings.audio" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="settings.audio" />
+            </Bindings>
+        </saga:MenuButton>
+        <saga:MenuButton name="accessibility">
+            <Bindings>
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="settings.accessibility" />
             </Bindings>
         </saga:MenuButton>
         <saga:MenuButton name="open-logs">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="settings.open_logs" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="settings.open_logs" />
             </Bindings>
         </saga:MenuButton>
         <saga:MenuActions>
             <saga:MenuAction name="back" cue="Back" action="UI/Cancel" input-triggers="false">
                 <Bindings>
-                    <UnityEngine.Localization.LocalizedString property="LabelText" table="SagaUI" entry="common.back" />
+                    <Unity.Localization.LocalizedString property="LabelText" table="SagaUI" entry="common.back" />
                 </Bindings>
             </saga:MenuAction>
         </saga:MenuActions>

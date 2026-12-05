@@ -3,6 +3,13 @@ using UnityEngine;
 
 namespace Saga.Gameplay
 {
+    // which stack of toasts a notification joins; each one is its own column on the HUD, placed in Hud.uss
+    public enum NotificationChannel
+    {
+        General,
+        Glossary,
+    }
+
     public readonly struct Notification
     {
         // what happened, e.g. "Item collected"
@@ -10,12 +17,14 @@ namespace Saga.Gameplay
         // which thing it happened to; null for a toast that's only a title
         public readonly string Detail;
         public readonly Texture2D Icon;
+        public readonly NotificationChannel Channel;
 
-        public Notification(string title, string detail = null, Texture2D icon = null)
+        public Notification(string title, string detail = null, Texture2D icon = null, NotificationChannel channel = NotificationChannel.General)
         {
             Title = title;
             Detail = detail;
             Icon = icon;
+            Channel = channel;
         }
     }
 

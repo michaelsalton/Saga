@@ -1,69 +1,49 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:saga="Saga.UI">
     <ui:Template name="SettingsActions" src="SettingsActions.uxml" />
-    <saga:MenuPanel>
+    <saga:MenuPanel class="settings-page">
         <Bindings>
-            <UnityEngine.Localization.LocalizedString property="Title" table="SagaUI" entry="settings.display" />
+            <Unity.Localization.LocalizedString property="Title" table="SagaUI" entry="settings.display" />
         </Bindings>
         <saga:SettingsStepper class="default-focus">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="display.window_mode" />
+                <Unity.Localization.LocalizedString property="label" table="SagaUI" entry="display.window_mode" />
                 <!-- order must match DisplaySettingsViewModel.WindowModes -->
-                <UnityEngine.Localization.LocalizedStringList property="Choices" table="SagaUI" entry="display.window_mode_options" />
+                <Unity.Localization.LocalizedString property="Options" table="SagaUI" entry="display.window_mode_options" />
                 <ui:DataBinding property="value" data-source-path="WindowModeIndex" binding-mode="TwoWay" />
             </Bindings>
         </saga:SettingsStepper>
         <saga:SettingsStepper>
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="display.resolution" />
+                <Unity.Localization.LocalizedString property="label" table="SagaUI" entry="display.resolution" />
                 <ui:DataBinding property="Choices" data-source-path="ResolutionChoices" binding-mode="ToTarget" />
                 <ui:DataBinding property="value" data-source-path="ResolutionIndex" binding-mode="TwoWay" />
             </Bindings>
         </saga:SettingsStepper>
         <saga:SettingsToggle>
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="display.vsync" />
+                <Unity.Localization.LocalizedString property="label" table="SagaUI" entry="display.vsync" />
                 <ui:DataBinding property="value" data-source-path="VerticalSync" binding-mode="TwoWay" />
             </Bindings>
         </saga:SettingsToggle>
         <saga:SettingsStepper>
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="display.max_frame_rate" />
+                <Unity.Localization.LocalizedString property="label" table="SagaUI" entry="display.max_frame_rate" />
                 <ui:DataBinding property="Choices" data-source-path="FrameRateChoices" binding-mode="ToTarget" />
                 <ui:DataBinding property="value" data-source-path="FrameRateIndex" binding-mode="TwoWay" />
             </Bindings>
         </saga:SettingsStepper>
         <saga:SettingsSlider low-value="-1" high-value="1" step="0.1" format="+0.0;-0.0;0">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="display.brightness" />
+                <Unity.Localization.LocalizedString property="label" table="SagaUI" entry="display.brightness" />
                 <ui:DataBinding property="value" data-source-path="Brightness" binding-mode="TwoWay" />
             </Bindings>
         </saga:SettingsSlider>
         <saga:SettingsSlider low-value="0.75" high-value="1.5" step="0.05" format="0%">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="display.ui_scale" />
+                <Unity.Localization.LocalizedString property="label" table="SagaUI" entry="display.ui_scale" />
                 <ui:DataBinding property="value" data-source-path="UiScale" binding-mode="TwoWay" />
             </Bindings>
         </saga:SettingsSlider>
-        <saga:SettingsStepper>
-            <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="display.color_filter" />
-                <!-- order must match Saga.Rendering.ColorVisionMode -->
-                <UnityEngine.Localization.LocalizedStringList property="Choices" table="SagaUI" entry="display.color_filter_options" />
-                <ui:DataBinding property="value" data-source-path="ColorFilter" binding-mode="TwoWay" />
-            </Bindings>
-        </saga:SettingsStepper>
-        <saga:SettingsSlider low-value="0" high-value="1" step="0.1" format="0%">
-            <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="display.color_filter_strength" />
-                <ui:DataBinding property="value" data-source-path="ColorFilterStrength" binding-mode="TwoWay" />
-            </Bindings>
-        </saga:SettingsSlider>
-        <saga:SettingsToggle>
-            <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="display.reduce_flashing" />
-                <ui:DataBinding property="value" data-source-path="ReduceFlashing" binding-mode="TwoWay" />
-            </Bindings>
-        </saga:SettingsToggle>
         <ui:Instance template="SettingsActions" />
     </saga:MenuPanel>
 </ui:UXML>

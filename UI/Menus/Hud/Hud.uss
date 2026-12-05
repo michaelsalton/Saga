@@ -13,7 +13,7 @@
     align-items: center;
     opacity: 0;
     transition-property: opacity;
-    transition-duration: 0.12s;
+    transition-duration: var(--duration-medium);
 }
 
 .interaction-prompt--visible {
@@ -68,15 +68,27 @@
     align-items: flex-end;
 }
 
+/* glossary unlocks: their own stack on the left, low enough to stay clear of the view but above the captions */
+.notifications--glossary {
+    top: auto;
+    right: auto;
+    left: var(--space-edge);
+    bottom: 22%;
+    align-items: flex-start;
+}
+
 .notification {
     flex-direction: row;
     align-items: center;
     margin-bottom: var(--space-1);
     padding: var(--space-1) var(--space-2);
     background-color: rgba(0, 0, 0, 0.6);
+    /* waits off to the side, toward the screen edge it sits against, and slides in from there as it fades in; leaving reverses it */
     opacity: 0;
-    transition-property: opacity;
-    transition-duration: 0.25s;
+    translate: 48px 0;
+    transition-property: opacity, translate, scale;
+    transition-duration: var(--duration-slow);
+    transition-timing-function: var(--ease-out);
 }
 
 .notification__icon {
@@ -100,7 +112,18 @@
 }
 
 .notification--visible {
+    translate: 0 0;
     opacity: 1;
+}
+
+/* against the left edge, so it waits off to the left and slides in rightward */
+.notifications--glossary .notification {
+    translate: -48px 0;
+}
+
+/* two classes, to outrank the rule above; .notification--visible alone would lose to it and the toast would never slide in */
+.notifications--glossary .notification--visible {
+    translate: 0 0;
 }
 
 .captions {
@@ -135,4 +158,9 @@
 
 .captions--size-3 .caption {
     font-size: 46px;
+}
+
+/* a repeat merged into a toast already up: a quick swell as its count goes up */
+.notification--bump {
+    scale: 1.06 1.06;
 }

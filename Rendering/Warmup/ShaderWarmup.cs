@@ -8,9 +8,8 @@ namespace Saga.Rendering
     // compiles recorded pipeline states ahead of their first draw, so the first look at water costs nothing instead of a driver compile mid-frame
     public static class ShaderWarmup
     {
-        // the project's own settings (its traces) under any Resources/Saga folder; the package's empty default otherwise
-        const string SettingsResourcePath = "Saga/ShaderWarmupSettings";
-        const string DefaultSettingsResourcePath = "SagaDefaults/ShaderWarmupSettings";
+        // the package's own settings and traces, in Defaults/Resources
+        const string SettingsResourcePath = "ShaderWarmupSettings";
         const string TraceExtension = ".graphicsstate";
 
         static GraphicsStateCollection active;
@@ -44,7 +43,7 @@ namespace Saga.Rendering
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Begin()
         {
-            var settings = Resources.Load<ShaderWarmupSettings>(SettingsResourcePath) ?? Resources.Load<ShaderWarmupSettings>(DefaultSettingsResourcePath);
+            var settings = Resources.Load<ShaderWarmupSettings>(SettingsResourcePath);
             if (settings == null) return;
             active = Match(settings);
             if (active == null)

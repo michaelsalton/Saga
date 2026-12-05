@@ -35,14 +35,14 @@ namespace Saga.Gameplay
         public bool IsCollected => hiddenNote == null || Journal.Contains(hiddenNote);
 
         // Gameplay can't see Saga.UI, so the inspection screen opens from Interactor.Interacted; only what's learned is recorded here
-        public void Interact(Interactor interactor) => Glossary.UnlockAndNotify(glossaryEntries);
+        public void Interact(Interactor interactor) => Glossary.Unlock(glossaryEntries);
 
         // false when there's no note or it was already found, so the screen only announces a first discovery
         public bool RevealHiddenNote()
         {
             if (hiddenNote == null || !Journal.Add(hiddenNote)) return false;
             Notifications.Post(new Notification(GameplayStrings.Get("notify.item_collected"), hiddenNote.Title, hiddenNote.Image));
-            Glossary.UnlockAndNotify(hiddenNote.GlossaryEntries);
+            Glossary.Unlock(hiddenNote.GlossaryEntries);
             return true;
         }
     }

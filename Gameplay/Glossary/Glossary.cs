@@ -25,18 +25,14 @@ namespace Saga.Gameplay
             return true;
         }
 
-        // Unlock plus the "New glossary entry" toast; what gameplay should call
-        public static bool UnlockAndNotify(GlossaryEntry entry)
-        {
-            if (!Unlock(entry)) return false;
-            Notifications.Post(new Notification(GameplayStrings.Get("notify.glossary_entry"), entry.Term, entry.Image));
-            return true;
-        }
-
-        public static void UnlockAndNotify(IEnumerable<GlossaryEntry> entries)
+        // the gameplay path, toasting each entry new to the player; loading a save uses Unlock(entry) so restored entries don't all pop up again
+        public static void Unlock(IEnumerable<GlossaryEntry> entries)
         {
             if (entries == null) return;
-            foreach (var entry in entries) UnlockAndNotify(entry);
+            foreach (var entry in entries)
+            {
+                if (Unlock(entry)) Notifications.Post(new Notification(GameplayStrings.Get("notify.glossary_entry"), entry.Term, entry.Image, NotificationChannel.Glossary));
+            }
         }
 
         public static bool Contains(GlossaryEntry entry) => entry != null && unlocked.Contains(entry);

@@ -38,7 +38,7 @@ namespace Saga.UI
         {
             column = new VisualElement { pickingMode = PickingMode.Ignore };
             column.AddToClassList(ColumnClass);
-            uiRoot.Hud.Add(column);
+            uiRoot.Hud.Add(column, withinSafeArea: true);
             ApplySize();
         }
 

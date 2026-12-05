@@ -117,7 +117,13 @@ namespace Saga.UI
 
         void HideFrom(int index)
         {
-            for (int i = index; i < dots.Count; i++) dots[i].style.display = DisplayStyle.None;
+            for (int i = index; i < dots.Count; i++)
+            {
+                // off the panel, e.g. while it's torn down on a scene change or rebuilt by a live reload, a dot draws nothing anyway,
+                // and its style can't be set: the panel has already released the layout data styles are written through
+                if (dots[i].panel == null) continue;
+                dots[i].style.display = DisplayStyle.None;
+            }
         }
     }
 }

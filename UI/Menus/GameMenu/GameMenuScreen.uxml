@@ -1,83 +1,125 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:saga="Saga.UI">
     <ui:VisualElement class="game-menu">
-        <saga:MenuTabs>
+        <!-- full-width black bands behind the tab row and the bottom bar; the tinted middle between them is the menu's own background -->
+        <ui:VisualElement picking-mode="Ignore" class="game-menu__band game-menu__band--top" />
+        <ui:VisualElement picking-mode="Ignore" class="game-menu__band game-menu__band--bottom" />
+        <!-- safe-area: the tabs and the bar keep clear of notches and the far edges of very wide screens, while the background still fills the screen -->
+        <saga:MenuTabs class="safe-area" previous-hint="UI/PreviousTab" next-hint="UI/NextTab" uppercase-labels="true">
             <saga:MenuTab name="journal">
                 <Bindings>
-                    <UnityEngine.Localization.LocalizedString property="Label" table="SagaUI" entry="game_menu.journal" />
+                    <Unity.Localization.LocalizedString property="Label" table="SagaUI" entry="game_menu.journal" />
                 </Bindings>
-                <!-- filled in code from the Journal each time the menu opens: notes and images together, in the order they were collected -->
+                <!-- filled in code from the Journal each time the menu opens: notes and images together, in the order they were collected.
+                     Three columns: the list, the selected entry's picture, and its title and text -->
                 <ui:VisualElement class="journal">
-                    <ui:ScrollView class="journal__list" horizontal-scroller-visibility="Hidden" />
+                    <ui:VisualElement class="journal__side">
+                        <ui:VisualElement class="journal__side-header">
+                            <ui:Label class="journal__heading" />
+                            <ui:Label class="journal__count" />
+                        </ui:VisualElement>
+                        <ui:ScrollView class="journal__list" horizontal-scroller-visibility="Hidden" />
+                    </ui:VisualElement>
+                    <ui:VisualElement picking-mode="Ignore" class="journal__showcase">
+                        <ui:Image picking-mode="Ignore" class="journal__image" />
+                    </ui:VisualElement>
                     <ui:VisualElement class="journal__reader">
                         <!-- shown until an entry is clicked -->
                         <ui:Label class="journal__placeholder">
                             <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="journal.select_entry" />
+                                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="journal.select_entry" />
                             </Bindings>
                         </ui:Label>
                         <ui:Label class="journal__title" />
+                        <ui:Label class="journal__subtitle" />
                         <ui:ScrollView class="journal__page" horizontal-scroller-visibility="Hidden">
-                            <ui:Image class="journal__image" />
                             <ui:Label class="journal__body" />
                         </ui:ScrollView>
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:Label class="journal__empty">
                     <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="game_menu.no_journal" />
+                        <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="game_menu.no_journal" />
                     </Bindings>
                 </ui:Label>
             </saga:MenuTab>
+            <!-- removed in code when the game menu has no World Map; markers are added in code from the revealed MapMarkers each time the menu opens -->
+            <saga:MenuTab name="map">
+                <Bindings>
+                    <Unity.Localization.LocalizedString property="Label" table="SagaUI" entry="game_menu.map" />
+                </Bindings>
+                <!-- the map fills the whole space between the bars; the list and details sit over it, on a shade that darkens toward the sides -->
+                <ui:VisualElement class="map">
+                    <ui:VisualElement class="map__viewport">
+                        <ui:VisualElement class="map__canvas" />
+                        <ui:VisualElement picking-mode="Ignore" class="map__shade" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="map__side">
+                        <ui:VisualElement class="journal__side-header">
+                            <ui:Label class="journal__heading map__heading" />
+                            <ui:Label class="journal__count map__count" />
+                        </ui:VisualElement>
+                        <ui:ScrollView class="journal__list map__list" horizontal-scroller-visibility="Hidden" />
+                    </ui:VisualElement>
+                    <!-- shown once a location is picked from the list -->
+                    <ui:VisualElement picking-mode="Ignore" class="map__details">
+                        <ui:Label class="journal__title map__title" />
+                        <ui:Label class="journal__subtitle map__subtitle" />
+                        <ui:Label class="journal__body map__body" />
+                    </ui:VisualElement>
+                    <ui:Label picking-mode="Ignore" class="map__hints">
+                        <Bindings>
+                            <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="map.hints" />
+                        </Bindings>
+                    </ui:Label>
+                </ui:VisualElement>
+            </saga:MenuTab>
             <saga:MenuTab name="glossary">
                 <Bindings>
-                    <UnityEngine.Localization.LocalizedString property="Label" table="SagaUI" entry="game_menu.glossary" />
+                    <Unity.Localization.LocalizedString property="Label" table="SagaUI" entry="game_menu.glossary" />
                 </Bindings>
-                <!-- filled in code from the Glossary each time the menu opens -->
+                <!-- filled in code from the Glossary each time the menu opens; the same three columns as the journal -->
                 <ui:VisualElement class="journal">
-                    <ui:ScrollView class="journal__list" horizontal-scroller-visibility="Hidden" />
+                    <ui:VisualElement class="journal__side">
+                        <ui:VisualElement class="journal__side-header">
+                            <ui:Label class="journal__heading" />
+                            <ui:Label class="journal__count" />
+                        </ui:VisualElement>
+                        <ui:ScrollView class="journal__list" horizontal-scroller-visibility="Hidden" />
+                    </ui:VisualElement>
+                    <ui:VisualElement picking-mode="Ignore" class="journal__showcase">
+                        <ui:Image picking-mode="Ignore" class="journal__image" />
+                    </ui:VisualElement>
                     <ui:VisualElement class="journal__reader">
                         <!-- shown until an entry is clicked -->
                         <ui:Label class="journal__placeholder">
                             <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="journal.select_entry" />
+                                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="journal.select_entry" />
                             </Bindings>
                         </ui:Label>
                         <ui:Label class="journal__title" />
+                        <ui:Label class="journal__subtitle" />
                         <ui:ScrollView class="journal__page" horizontal-scroller-visibility="Hidden">
-                            <ui:Image class="journal__image" />
                             <ui:Label class="journal__body" />
                         </ui:ScrollView>
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:Label class="journal__empty">
                     <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="game_menu.no_glossary" />
+                        <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="game_menu.no_glossary" />
                     </Bindings>
                 </ui:Label>
             </saga:MenuTab>
         </saga:MenuTabs>
-        <ui:VisualElement class="game-menu__bar">
-            <ui:VisualElement class="game-menu__hints">
-                <ui:VisualElement class="game-menu__hint hinted">
-                    <saga:ControlHint action="UI/PreviousTab" />
-                    <saga:ControlHint action="UI/NextTab" />
-                    <ui:Label>
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="game_menu.switch_tab" />
-                        </Bindings>
-                    </ui:Label>
-                </ui:VisualElement>
-            </ui:VisualElement>
-            <ui:VisualElement class="game-menu__actions">
-                <ui:Button name="resume" focusable="false" class="game-menu__bar-button hinted">
-                    <saga:ControlHint action="UI/Cancel" />
-                    <ui:Label picking-mode="Ignore">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="common.resume" />
-                        </Bindings>
-                    </ui:Label>
-                </ui:Button>
-            </ui:VisualElement>
+        <!-- the tab switch hint now sits at the ends of the tab row, so the bar only holds the way out -->
+        <ui:VisualElement class="game-menu__bar safe-area">
+            <ui:Button name="resume" focusable="false" class="game-menu__bar-button hinted">
+                <saga:ControlHint action="UI/Cancel" />
+                <ui:Label picking-mode="Ignore">
+                    <Bindings>
+                        <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="common.resume" />
+                    </Bindings>
+                </ui:Label>
+            </ui:Button>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

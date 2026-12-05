@@ -1,0 +1,88 @@
+/* the pause menu, in the settings menu's frame: black bars top and bottom with a dimmed band between, the list down the left
+   under a ruled heading, Back in the bottom bar. Same sizes as Settings.uss's .settings-home, so opening settings from here
+   swaps the list in place instead of moving the frame; change one, change both */
+
+.pause-menu {
+    --color-list: rgba(220, 228, 236, 0.62);
+    --color-rule: rgba(255, 255, 255, 0.3);
+    --pause-edge: 56px;
+    --pause-top: 64px;
+}
+
+/* doubled class so these win over .menus-left .menu, which would otherwise pull the panel to a screen edge */
+.pause-menu.menu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    padding: 0;
+    align-items: stretch;
+    justify-content: flex-start;
+    border-top-width: 132px;
+    border-bottom-width: 132px;
+    border-color: rgb(0, 0, 0);
+    background-color: rgba(10, 12, 20, 0.82);
+}
+
+.pause-menu > .menu__panel {
+    position: absolute;
+    left: var(--pause-edge);
+    top: var(--pause-top);
+    bottom: 0;
+    width: 26%;
+    min-width: 0;
+    padding: 0;
+}
+
+.pause-menu .menu__title {
+    margin: 0 0 var(--space-2) 0;
+    padding-bottom: 4px;
+    border-bottom-width: 1px;
+    border-color: var(--color-rule);
+    font-size: 20px;
+    letter-spacing: 1px;
+    color: rgba(230, 236, 242, 0.85);
+    -unity-text-align: middle-left;
+}
+
+.pause-menu .menu-button {
+    min-height: 44px;
+    padding: 4px 24px 4px 34px;
+    font-size: 28px;
+    letter-spacing: 3px;
+    color: var(--color-list);
+    -unity-text-align: middle-left;
+}
+
+.pause-menu .menu-button:focus,
+.pointer-mode .pause-menu .menu-button:hover {
+    color: var(--color-text);
+}
+
+.pointer-mode .pause-menu .menu-button:focus {
+    color: var(--color-list);
+}
+
+/* Load with no save to load; after the focus rules, which would otherwise brighten it */
+.pause-menu .menu-button:disabled,
+.pointer-mode .pause-menu .menu-button:disabled {
+    color: var(--color-text-disabled);
+}
+
+/* Back sits in the bottom bar, under the list: 88px down from the band is inside the 132px bar */
+.pause-menu .menu__actions {
+    position: absolute;
+    left: 0;
+    bottom: -88px;
+    margin: 0;
+    justify-content: flex-start;
+}
+
+.pause-menu .menu__actions > .menu-button {
+    min-height: 0;
+    margin: 0 var(--space-2) 0 0;
+    padding: var(--space-1) 0;
+    font-size: var(--font-size-body);
+    letter-spacing: 0;
+}

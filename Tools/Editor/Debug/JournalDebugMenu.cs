@@ -38,7 +38,7 @@ namespace Saga.Tools.Editor
             foreach (string guid in AssetDatabase.FindAssets("t:GlossaryEntry"))
             {
                 var entry = AssetDatabase.LoadAssetAtPath<GlossaryEntry>(AssetDatabase.GUIDToAssetPath(guid));
-                if (Glossary.UnlockAndNotify(entry)) added++;
+                if (Glossary.Unlock(entry)) added++;
             }
             Debug.Log($"[JournalDebugMenu] Unlocked {added} new glossary entries.");
         }

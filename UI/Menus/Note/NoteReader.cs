@@ -27,6 +27,7 @@ namespace Saga.UI
             }
             var scrollAction = controls.FindAction("UI/ScrollPage", throwIfNotFound: true);
             noteScreen = new NoteScreen(noteTemplate, scrollAction);
+            uiRoot.Screens.Prewarm(new UIScreen[] { noteScreen });
         }
 
         void OnEnable() => interactor.Interacted += OnInteracted;

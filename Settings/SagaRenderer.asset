@@ -144,7 +144,7 @@ MonoBehaviour:
   - {fileID: -7582515209552648074}
   m_RendererFeatureMap: 3bc2717937d301899687d90d59213cfe4a6458c75fe6d4ff42e1c53705643b349ce2fd9c1f9c63f4370d02ce3a4a6a4076289e3e977ec596l
   xrSystemData: {fileID: 0}
-  postProcessData: {fileID: 11400000, guid: 18d39981fff4528449373c39eb9b9631, type: 2}
+  postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   m_AssetVersion: 3
   m_PrepassLayerMask:
     serializedVersion: 2
@@ -166,7 +166,7 @@ MonoBehaviour:
     zFailOperation: 0
   m_ShadowTransparentReceive: 1
   m_RenderingMode: 2
-  m_DepthPrimingMode: 1
+  m_DepthPrimingMode: 2
   m_CopyDepthMode: 0
   m_DepthAttachmentFormat: 0
   m_DepthTextureFormat: 0

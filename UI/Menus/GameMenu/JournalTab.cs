@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Saga.Gameplay;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -7,13 +8,16 @@ using UnityEngine.UIElements;
 
 namespace Saga.UI
 {
-    // one list tab of the game menu (the Journal, the Glossary): entries down the left, grouped under collapsible category headers, the clicked one readable on the right
+    // one list tab of the game menu (the Journal, the Glossary), in three columns: entries down the left under collapsible category headers,
+    // the clicked one's picture in the middle, and its title and text on the right
     public class JournalTab
     {
         // where a tab's entries come from and where it records that one has been read
         public class Source
         {
             public Func<IEnumerable<IMenuEntry>> Entries;
+            // null treats every entry as found; set, the rest list as "???" lines that can't be picked
+            public Func<IMenuEntry, bool> IsFound;
             public Func<IMenuEntry, bool> IsSeen;
             public Action<IMenuEntry> MarkSeen;
         }
@@ -26,11 +30,12 @@ namespace Saga.UI
         // on the entry the reader is showing, so it stays marked while focus moves on
         const string SelectedEntryClass = "journal__entry--selected";
         const string EntryClass = "journal__entry";
-        const string EntryIconClass = "journal__entry-icon";
-        // on the journal while an image is showing, which gets a taller picture than a note's illustration
+        // on the journal while an image is showing, which fills the middle column instead of sitting in it like an illustration
         const string ImageEntryClass = "journal--images";
+        const string UnknownName = "???";
 
         readonly Source source;
+        readonly VisualElement tab;
         // header names, top to bottom; empty lists every entry flat, without headers
         readonly IReadOnlyList<string> categories;
         // indices the player folded; outlives Fill, so the journal reopens the way they left it
@@ -38,27 +43,37 @@ namespace Saga.UI
         // what the reader shows; outlives Fill like collapsed, and null until the player clicks something
         IMenuEntry selected;
         MenuButton selectedEntry;
+        // for the read / listed count over the list
+        int listedCount;
+        int seenCount;
         readonly VisualElement journal;
         readonly Label emptyLabel;
         readonly ScrollView list;
-        readonly Label titleLabel;
-        readonly ScrollView page;
+        readonly Label headingLabel;
+        readonly Label countLabel;
         readonly Image picture;
+        readonly Label titleLabel;
+        readonly Label subtitleLabel;
+        readonly ScrollView page;
         readonly Label bodyLabel;
         readonly Label placeholderLabel;
 
         public JournalTab(VisualElement tab, Source source, IReadOnlyList<string> categories, InputAction scrollAction, Func<bool> isActive)
         {
+            this.tab = tab;
             this.source = source;
             this.categories = categories ?? Array.Empty<string>();
             journal = tab.Q(className: "journal");
             emptyLabel = tab.Q<Label>(className: "journal__empty");
             list = tab.Q<ScrollView>(className: "journal__list");
-            titleLabel = tab.Q<Label>(className: "journal__title");
-            page = tab.Q<ScrollView>(className: "journal__page");
+            headingLabel = tab.Q<Label>(className: "journal__heading");
+            countLabel = tab.Q<Label>(className: "journal__count");
             picture = tab.Q<Image>(className: "journal__image");
             // letterboxes inside the element's box instead of stretching a photo out of proportion
             picture.scaleMode = ScaleMode.ScaleToFit;
+            titleLabel = tab.Q<Label>(className: "journal__title");
+            subtitleLabel = tab.Q<Label>(className: "journal__subtitle");
+            page = tab.Q<ScrollView>(className: "journal__page");
             bodyLabel = tab.Q<Label>(className: "journal__body");
             placeholderLabel = tab.Q<Label>(className: "journal__placeholder");
             // FocusIn bubbles, so one callback on the list hears every entry
@@ -67,18 +82,27 @@ namespace Saga.UI
             new StickScroller(page, scrollAction, isActive);
         }
 
+        static string Upper(string text) => text?.ToUpper(CultureInfo.CurrentCulture);
+
         public void Fill()
         {
             list.Clear();
             // rebuilt below if the selected entry is still listed
             selectedEntry = null;
+            listedCount = 0;
+            seenCount = 0;
 
             // bucketed first so each header knows its count, and empty categories never get a header
             var groups = new List<IMenuEntry>[Math.Max(1, categories.Count)];
             for (int i = 0; i < groups.Length; i++) groups[i] = new List<IMenuEntry>();
             foreach (var item in source.Entries())
             {
-                if (item != null) groups[GroupOf(item)].Add(item);
+                if (item == null) continue;
+                groups[GroupOf(item)].Add(item);
+                // the count over the list stays read / collected; placeholders aren't in it
+                if (!IsFound(item)) continue;
+                listedCount++;
+                if (source.IsSeen(item)) seenCount++;
             }
 
             IMenuEntry first = null;
@@ -100,11 +124,19 @@ namespace Saga.UI
 
                 foreach (var item in groups[i])
                 {
+                    if (!IsFound(item))
+                    {
+                        AddUnknown(container);
+                        continue;
+                    }
                     var entry = AddEntry(item, container);
                     if (expanded) firstVisibleEntry ??= entry;
                 }
             }
 
+            // the tab's own name heads the list; the localized label has arrived by the time the menu opens
+            if (headingLabel != null) headingLabel.text = Upper((tab as MenuTab)?.Label) + ":";
+            UpdateCount();
             // GameMenuScreen.FocusTarget looks for this class when the tab has no remembered focus; a header when everything is folded
             (firstVisibleEntry ?? firstHeader)?.AddToClassList(UIScreen.DefaultFocusClass);
             journal.style.display = first != null ? DisplayStyle.Flex : DisplayStyle.None;
@@ -114,20 +146,33 @@ namespace Saga.UI
             Show(selected);
         }
 
+        void UpdateCount()
+        {
+            if (countLabel != null) countLabel.text = $"{seenCount}/{listedCount}";
+        }
+
         // a Category past the end, e.g. after the list was shortened, lands in the last group instead of vanishing
         int GroupOf(IMenuEntry item) => categories.Count == 0 ? 0 : Mathf.Clamp(item.Category - 1, 0, categories.Count - 1);
 
+        bool IsFound(IMenuEntry item) => source.IsFound == null || source.IsFound(item);
+
+        string CategoryName(IMenuEntry item) => categories.Count == 0 ? null : categories[GroupOf(item)];
+
         MenuButton AddCategory(int index, List<IMenuEntry> items, bool expanded, out VisualElement group)
         {
-            var header = new MenuButton { text = $"{categories[index]} ({items.Count})" };
+            int foundCount = items.FindAll(IsFound).Count;
+            // found / total like the map's count; a tab without placeholders keeps the plain count
+            string count = foundCount == items.Count ? $"{items.Count}" : $"{foundCount}/{items.Count}";
+            var header = new MenuButton { text = $"{Upper(categories[index])} ({count})" };
             header.AddToClassList(CategoryClass);
             header.EnableInClassList(CategoryExpandedClass, expanded);
             var chevron = new VisualElement { pickingMode = PickingMode.Ignore };
             chevron.AddToClassList("journal__chevron");
             header.Add(chevron);
-            AddNewDot(header);
+            AddNewMark(header);
             // a folded group still says it has something unread
-            header.EnableInClassList(NewEntryClass, items.Exists(item => !source.IsSeen(item)));
+            // a placeholder has never been seen, so without the found check the mark would never clear
+            header.EnableInClassList(NewEntryClass, items.Exists(item => IsFound(item) && !source.IsSeen(item)));
             UIScreen.RegisterMenuItem(header);
             list.Add(header);
 
@@ -151,18 +196,19 @@ namespace Saga.UI
 
         MenuButton AddEntry(IMenuEntry item, VisualElement container)
         {
-            var entry = new MenuButton { text = string.IsNullOrEmpty(item.Title) ? UIStrings.Get("journal.untitled") : item.Title, userData = item };
-            // a card, styled from scratch in GameMenu.uss instead of fighting the shared text-button and default button looks
+            var entry = new MenuButton { text = Upper(string.IsNullOrEmpty(item.Title) ? UIStrings.Get("journal.untitled") : item.Title), userData = item };
+            // a plain line of text, styled from scratch in GameMenu.uss instead of fighting the shared text-button and default button looks
             entry.RemoveFromClassList(MenuButton.UssClassName);
             entry.RemoveFromClassList(Button.ussClassName);
             entry.AddToClassList(EntryClass);
-            var icon = new VisualElement { pickingMode = PickingMode.Ignore };
-            icon.AddToClassList(EntryIconClass);
-            // the default comes from a class so the USS owns the art; an entry's own icon overrides it inline
-            icon.AddToClassList(EntryIconClass + DefaultIconModifier(item));
-            if (item.Icon != null) icon.style.backgroundImage = item.Icon;
-            entry.Add(icon);
-            AddNewDot(entry);
+            // the right-pointing arrow beside the open entry: a square turned 45 degrees, half of it clipped away
+            var marker = new VisualElement { pickingMode = PickingMode.Ignore };
+            marker.AddToClassList("journal__marker");
+            var arrow = new VisualElement { pickingMode = PickingMode.Ignore };
+            arrow.AddToClassList("journal__marker-arrow");
+            marker.Add(arrow);
+            entry.Add(marker);
+            AddNewMark(entry);
             entry.EnableInClassList(NewEntryClass, !source.IsSeen(item));
             if (item == selected)
             {
@@ -176,19 +222,25 @@ namespace Saga.UI
             return entry;
         }
 
-        static string DefaultIconModifier(IMenuEntry item) => item switch
+        // an entry not found yet: a greyed "???" line holding its slot; the arrow and "!" are absolute, so leaving them out shifts nothing
+        void AddUnknown(VisualElement container)
         {
-            NoteAsset { EntryKind: NoteAsset.Kind.Image } => "--image",
-            GlossaryEntry => "--term",
-            _ => "--note",
-        };
+            var entry = new MenuButton { text = UnknownName };
+            entry.RemoveFromClassList(MenuButton.UssClassName);
+            entry.RemoveFromClassList(Button.ussClassName);
+            entry.AddToClassList(EntryClass);
+            // greyed by .journal__entry:disabled, the rule the map's placeholders use, and skipped by stick navigation
+            entry.SetEnabled(false);
+            entry.focusable = false;
+            container.Add(entry);
+        }
 
-        // always present and shown by a class, so clearing it on focus is a class toggle instead of a tree change
-        static void AddNewDot(VisualElement item)
+        // the "!" in the left gutter; always present and shown by a class, so clearing it is a class toggle instead of a tree change
+        static void AddNewMark(VisualElement item)
         {
-            var newDot = new VisualElement { pickingMode = PickingMode.Ignore };
-            newDot.AddToClassList("journal__new-dot");
-            item.Add(newDot);
+            var newMark = new Label("!") { pickingMode = PickingMode.Ignore };
+            newMark.AddToClassList("journal__new-mark");
+            item.Add(newMark);
         }
 
         void OnListFocusIn(FocusInEvent focusEvent)
@@ -204,9 +256,11 @@ namespace Saga.UI
             selectedEntry = entry;
             entry.AddToClassList(SelectedEntryClass);
             Show(item);
+            if (!source.IsSeen(item)) seenCount++;
             source.MarkSeen(item);
+            UpdateCount();
             entry.RemoveFromClassList(NewEntryClass);
-            // the header's dot goes once nothing under it is unread
+            // the header's mark goes once nothing under it is unread
             if (entry.parent is { userData: MenuButton header } group)
                 header.EnableInClassList(NewEntryClass, group.Q(className: NewEntryClass) != null);
         }
@@ -219,21 +273,34 @@ namespace Saga.UI
             if (item == null)
             {
                 titleLabel.style.display = DisplayStyle.None;
+                SetDisplay(subtitleLabel, false);
+                picture.style.display = DisplayStyle.None;
                 journal.RemoveFromClassList(ImageEntryClass);
                 return;
             }
 
-            titleLabel.text = item.Title;
-            // an untitled scrap shouldn't keep an empty heading's margin above the text
+            titleLabel.text = Upper(item.Title);
+            // an untitled scrap shouldn't keep an empty heading's rule above the text
             titleLabel.style.display = string.IsNullOrEmpty(item.Title) ? DisplayStyle.None : DisplayStyle.Flex;
+            string category = Upper(CategoryName(item));
+            if (subtitleLabel != null) subtitleLabel.text = category;
+            SetDisplay(subtitleLabel, !string.IsNullOrEmpty(category));
+
+            // the middle column: the entry's picture, or nothing
             picture.image = item.Image;
             picture.style.display = item.Image != null ? DisplayStyle.Flex : DisplayStyle.None;
             journal.EnableInClassList(ImageEntryClass, item.LargeImage);
+
             bodyLabel.text = item.Body;
-            // an image-only entry shouldn't leave an empty paragraph's margin under the picture
+            // an image-only entry shouldn't leave an empty paragraph under the title
             bodyLabel.style.display = string.IsNullOrEmpty(item.Body) ? DisplayStyle.None : DisplayStyle.Flex;
             // one page serves every entry, so each one has to start back at the top
             page.scrollOffset = Vector2.zero;
+        }
+
+        static void SetDisplay(VisualElement element, bool visible)
+        {
+            if (element != null) element.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
         }
     }
 }

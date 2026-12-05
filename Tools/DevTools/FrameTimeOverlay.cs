@@ -1,4 +1,5 @@
 using Saga.UI;
+using Saga.World;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -21,6 +22,8 @@ namespace Saga.DevTools
         Label readout;
         float labelTimer;
         float worstSinceLabel;
+        int framesSinceLabel;
+        float secondsSinceLabel;
 
         bool shown;
 
@@ -37,6 +40,7 @@ namespace Saga.DevTools
                 instance.box.style.display = value ? DisplayStyle.Flex : DisplayStyle.None;
                 // no Update while hidden; the graph resumes from the history it had when it was turned off
                 instance.enabled = value;
+                SagaGrass.ReadBackCounts = value;
             }
         }
 
@@ -107,6 +111,8 @@ namespace Saga.DevTools
             float frameMilliseconds = Time.unscaledDeltaTime * 1000f;
             graph.Push(frameMilliseconds);
             worstSinceLabel = Mathf.Max(worstSinceLabel, frameMilliseconds);
+            framesSinceLabel++;
+            secondsSinceLabel += Time.unscaledDeltaTime;
 
             // asks the engine to record this frame; the numbers that come back are a few frames old, from when the GPU actually finished
             FrameTimingManager.CaptureFrameTimings();
@@ -114,17 +120,37 @@ namespace Saga.DevTools
             labelTimer -= Time.unscaledDeltaTime;
             if (labelTimer > 0f) return;
             labelTimer = LabelInterval;
-            readout.text = Readout(frameMilliseconds);
+            // frames counted over the interval, not 1000 / this frame's ms: one frame's inverse jumps by hundreds at high fps
+            float framesPerSecond = secondsSinceLabel > 0f ? framesSinceLabel / secondsSinceLabel : 0f;
+            readout.text = Readout(frameMilliseconds, framesPerSecond) + GrassReadout();
             worstSinceLabel = 0f;
+            framesSinceLabel = 0;
+            secondsSinceLabel = 0f;
         }
 
-        string Readout(float frameMilliseconds)
+        string Readout(float frameMilliseconds, float framesPerSecond)
         {
-            string text = $"frame {frameMilliseconds:0.0} ms   worst {worstSinceLabel:0.0}";
+            string text = $"{framesPerSecond:0} fps   frame {frameMilliseconds:0.0} ms   worst {worstSinceLabel:0.0}";
             // needs Frame Timing Stats in Player Settings; without it, or on a graphics API that can't time the GPU, the split is unavailable
             if (!FrameTimingManager.IsFeatureEnabled() || FrameTimingManager.GetLatestTimings(1, latestTiming) == 0) return text + "\ncpu/gpu split off (Player Settings > Frame Timing Stats)";
-            // whichever side is larger is what the frame waits on; cutting the other one won't make it faster
-            return text + $"\ncpu {latestTiming[0].cpuFrameTime:0.0} ms   gpu {latestTiming[0].gpuFrameTime:0.0} ms";
+            FrameTiming timing = latestTiming[0];
+            // wait is the main thread blocked on the GPU, which cpuFrameTime would count as CPU time; a large wait means the GPU is the bottleneck
+            return text + $"\nmain {timing.cpuMainThreadFrameTime:0.0}   render {timing.cpuRenderThreadFrameTime:0.0}   wait {timing.cpuMainThreadPresentWaitTime:0.0}   gpu {timing.gpuFrameTime:0.0} ms";
+        }
+
+        string GrassReadout()
+        {
+            uint clumps = 0, shadowClumps = 0, triangles = 0;
+            // every 0.25 s with the label, so the scene search costs nothing that shows
+            foreach (SagaGrass grass in FindObjectsByType<SagaGrass>(FindObjectsSortMode.None))
+            {
+                // a disabled component stops reading back, so its last count would otherwise stay on screen
+                if (!grass.isActiveAndEnabled) continue;
+                clumps += grass.VisibleInstanceCount;
+                shadowClumps += grass.ShadowInstanceCount;
+                triangles += grass.VisibleInstanceCount * grass.TrianglesPerClump;
+            }
+            return $"\ngrass {clumps:N0} clumps   {triangles:N0} tris   shadow {shadowClumps:N0} clumps";
         }
     }
 }

@@ -21,7 +21,7 @@ namespace Saga.UI
             set
             {
                 label = value;
-                if (Header != null) Header.text = value;
+                if (Header != null) Header.text = GetFirstAncestorOfType<MenuTabs>()?.FormatLabel(value) ?? value;
             }
         }
 

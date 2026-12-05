@@ -9,6 +9,8 @@
 @import url("/Packages/com.saltbox.saga/UI/Menus/PhotoMode/PhotoMode.uss");
 @import url("/Packages/com.saltbox.saga/UI/Menus/Inspection/Inspection.uss");
 @import url("/Packages/com.saltbox.saga/UI/Menus/GameMenu/GameMenu.uss");
+@import url("/Packages/com.saltbox.saga/UI/Menus/Settings/Settings.uss");
+@import url("/Packages/com.saltbox.saga/UI/Menus/Pause/Pause.uss");
 @import url("/Packages/com.saltbox.saga/UI/Menus/Credits/Credits.uss");
 @import url("/Packages/com.saltbox.saga/UI/Menus/Note/Note.uss");
 @import url("/Packages/com.saltbox.saga/UI/Menus/Loading/Loading.uss");

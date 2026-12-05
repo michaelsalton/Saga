@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using Saga.Audio;
 using Saga.Rendering;
 using Unity.Properties;
+using Unity.Localization;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -72,6 +73,8 @@ namespace Saga.Gameplay
         [SerializeField] int captionSize = 1;
         // the Input System's own override JSON; empty means every binding is as authored
         [SerializeField] string bindingOverrides = "";
+        // a locale code like "fr-CA"; empty follows the Localization settings' startup choice (the system language, or the project default)
+        [SerializeField] string language = "";
 
         public event EventHandler<BindablePropertyChangedEventArgs> propertyChanged;
         // same notification as propertyChanged, without pulling UI Toolkit types into gameplay code
@@ -305,6 +308,14 @@ namespace Saga.Gameplay
             set => Set(ref bindingOverrides, value ?? "");
         }
 
+        // applied straight away, so the menu relabels itself as the player steps through languages; Back or Discard puts the old one back
+        [CreateProperty]
+        public string Language
+        {
+            get => language;
+            set { if (Set(ref language, value ?? "")) ApplyLanguage(); }
+        }
+
         // before any scene loads, so every Awake can already read Current
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void LoadAtStartup() => current = LoadAndApply();
@@ -323,6 +334,7 @@ namespace Saga.Gameplay
             settings.ApplyColorFilter();
             GraphicsQuality.ApplyRenderScale(settings.renderScale);
             GraphicsQuality.ApplyUpscaler(settings.upscaler);
+            settings.ApplyLanguage();
             return settings;
         }
 
@@ -395,6 +407,7 @@ namespace Saga.Gameplay
             SoundCaptions = source.soundCaptions;
             CaptionSize = source.captionSize;
             BindingOverrides = source.bindingOverrides;
+            Language = source.language;
         }
 
         public void Save()
@@ -421,6 +434,40 @@ namespace Saga.Gameplay
         {
             ColorVision.Mode = (ColorVisionMode)Mathf.Clamp(colorFilter, 0, 3);
             ColorVision.Strength = Mathf.Clamp01(colorFilterStrength);
+        }
+
+        // the locales load asynchronously, so before they're ready this waits for them rather than finding nothing to pick
+        // what Localization picked at launch, before any saved choice replaced it; an empty Language goes back to this, e.g. when Discard undoes a preview
+        static Locale startupLocale;
+
+        // with domain reload off in Enter Play Mode settings, statics survive from the last play session
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStartupLocale() => startupLocale = null;
+
+        void ApplyLanguage()
+        {
+            // no Localization settings in the project: nothing to pick from
+            if (!LocalizationSettings.HasSettings) return;
+            if (LocalizationSettings.Instance.IsInitialized)
+            {
+                SelectLanguage();
+                return;
+            }
+            // a static event, so the handler takes itself off after its one run instead of selecting again on every later initialization
+            void OnInitialized()
+            {
+                LocalizationSettings.InitializationCompleted -= OnInitialized;
+                SelectLanguage();
+            }
+            LocalizationSettings.InitializationCompleted += OnInitialized;
+        }
+
+        void SelectLanguage()
+        {
+            startupLocale ??= LocalizationSettings.SelectedLocale;
+            // a saved code the build no longer ships is left alone, and the startup choice stands
+            var locale = string.IsNullOrEmpty(language) ? startupLocale : LocalizationSettings.Instance.GetLocale(new LocaleIdentifier(language));
+            if (locale != null && LocalizationSettings.SelectedLocale != locale) LocalizationSettings.SelectedLocale = locale;
         }
 
         void ApplyVerticalSync() => QualitySettings.vSyncCount = verticalSync ? 1 : 0;

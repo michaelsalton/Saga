@@ -6,8 +6,9 @@
         "Saga.Rendering",
         "Saga.UI",
         "Saga.UI.Menus",
+        "Saga.World",
         "Unity.InputSystem",
-        "Unity.Localization"
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

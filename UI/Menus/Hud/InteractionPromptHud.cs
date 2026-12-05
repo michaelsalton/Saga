@@ -35,7 +35,7 @@ namespace Saga.UI
             root.pickingMode = PickingMode.Ignore;
             prompt = root.Q(className: "interaction-prompt");
             verbLabel = root.Q<Label>("verb");
-            uiRoot.Hud.Add(root);
+            uiRoot.Hud.Add(root, withinSafeArea: true);
         }
 
         // null when Awake found no player and stopped before building the prompt

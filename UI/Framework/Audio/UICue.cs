@@ -1,3 +1,5 @@
+using System;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Saga.UI
@@ -9,16 +11,28 @@ namespace Saga.UI
     public class UICueEvent : EventBase<UICueEvent>
     {
         public UICue Cue { get; private set; }
+        // where a value sits in its range, 0..1, for feedback that follows it, e.g. a slider tick rising in pitch; negative when there's no range
+        public float Position { get; private set; }
+
+        // every cue sent, for feedback that isn't tied to a panel, e.g. controller rumble; cleared each play session
+        public static event Action<UICue> Sent;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => Sent = null;
 
         public UICueEvent() => Configure();
 
-        public static void Send(VisualElement target, UICue cue)
+        public static void Send(VisualElement target, UICue cue, float position = -1f)
         {
-            using var cueEvent = GetPooled();
-            cueEvent.Cue = cue;
-            // the dispatcher builds the bubble path from the target; without one the event reaches no listener
-            cueEvent.target = target;
-            target.SendEvent(cueEvent);
+            using (var cueEvent = GetPooled())
+            {
+                cueEvent.Cue = cue;
+                cueEvent.Position = position;
+                // the dispatcher builds the bubble path from the target; without one the event reaches no listener
+                cueEvent.target = target;
+                target.SendEvent(cueEvent);
+            }
+            Sent?.Invoke(cue);
         }
 
         protected override void Init()
@@ -28,6 +42,10 @@ namespace Saga.UI
         }
 
         // pooled events are wiped by Init before reuse, so the flag is set again every time
-        void Configure() => bubbles = true;
+        void Configure()
+        {
+            bubbles = true;
+            Position = -1f;
+        }
     }
 }

@@ -6,7 +6,9 @@
 }
 
 .menu__panel {
-    width: 640px;
+    /* a floor, not a fixed size: a menu with long labels or values grows to fit them instead of clipping or scrolling sideways */
+    min-width: 640px;
+    max-width: 100%;
     max-height: 100%;
     padding: var(--space-2);
 }
@@ -31,7 +33,7 @@
     background-color: transparent;
     -unity-text-align: middle-right;
     transition-property: color;
-    transition-duration: 0.08s;
+    transition-duration: var(--duration-fast);
 }
 
 .menu-button:hover:enabled,
@@ -128,7 +130,35 @@
 
 .menu-tabs__header-row {
     flex-direction: row;
+    align-items: center;
     margin-bottom: var(--space-2);
+}
+
+.menu-tabs__headers {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+.menu-tabs__hint {
+    margin: 0;
+}
+
+/* the selected tab's underline: one line that MenuTabs slides and stretches from header to header */
+.menu-tabs__indicator {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 0;
+    height: 2px;
+    background-color: var(--color-accent);
+    transition-property: translate, width;
+    transition-duration: var(--duration-medium);
+    transition-timing-function: var(--ease-out);
+}
+
+/* its first placement, which jumps under the header instead of sliding in from the corner */
+.menu-tabs__indicator--snap {
+    transition-property: none;
 }
 
 .menu-tabs__header {
@@ -141,7 +171,7 @@
     color: var(--color-text-dim);
     background-color: transparent;
     transition-property: color, border-color;
-    transition-duration: 0.08s;
+    transition-duration: var(--duration-fast);
 }
 
 .menu-tabs__header:hover:enabled,
@@ -154,11 +184,11 @@
     color: var(--color-text);
 }
 
+/* the border stays transparent, holding the space the sliding indicator draws over */
 .menu-tabs__header--selected,
 .menu-tabs__header--selected:hover:enabled,
 .menu-tabs__header--selected:active:enabled {
     color: var(--color-text);
-    border-color: var(--color-accent);
 }
 
 .menu-tabs__content {
@@ -177,7 +207,7 @@
     color: var(--color-text-dim);
     -unity-text-align: middle-left;
     transition-property: color;
-    transition-duration: 0.08s;
+    transition-duration: var(--duration-fast);
 }
 
 .settings-row > .unity-base-field__input {
@@ -196,24 +226,6 @@
 
 .pointer-mode .settings-row:hover > .unity-base-field__label {
     color: var(--color-text);
-}
-
-.settings-toggle__box {
-    width: 28px;
-    height: 28px;
-    padding: 4px;
-    border-width: 2px;
-    border-color: var(--color-text);
-}
-
-.settings-toggle__check {
-    flex-grow: 1;
-    background-color: var(--color-text);
-    visibility: hidden;
-}
-
-.settings-toggle--checked .settings-toggle__check {
-    visibility: visible;
 }
 
 .settings-slider__track {
@@ -279,4 +291,103 @@
 
 .settings-binding--listening .settings-binding__value {
     color: var(--color-accent);
+}
+
+/* a MenuPanel whose items carry descriptions: the info panel sits beside the body, on the side away from the screen edge */
+.menu--with-info {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.menus-left .menu--with-info {
+    flex-direction: row-reverse;
+    align-items: center;
+}
+
+.item-info {
+    width: 480px;
+    max-height: 100%;
+    margin-right: var(--space-2);
+    padding: var(--space-2);
+    border-left-width: 2px;
+    border-color: var(--color-accent);
+    background-color: var(--color-scrim);
+    overflow: hidden;
+}
+
+.menus-left .item-info {
+    margin-right: 0;
+    margin-left: var(--space-2);
+}
+
+.item-info__title {
+    margin-bottom: var(--space-1);
+    font-size: var(--font-size-body);
+    color: var(--color-text);
+}
+
+.item-info__description,
+.item-info__option-text {
+    font-size: var(--font-size-small);
+    white-space: normal;
+}
+
+.item-info__description {
+    color: var(--color-text);
+}
+
+.item-info__options {
+    margin-top: var(--space-1);
+}
+
+.item-info__option {
+    margin-top: var(--space-1);
+}
+
+.item-info__option-name {
+    font-size: var(--font-size-small);
+    color: var(--color-text-dim);
+}
+
+.item-info__option-text {
+    color: var(--color-text-dim);
+}
+
+.item-info__option--selected > .item-info__option-name {
+    color: var(--color-accent);
+}
+
+.item-info__option--selected > .item-info__option-text {
+    color: var(--color-text);
+}
+
+/* a stepper's middle: the value over a row of dashes, one per choice, the current one lit (SettingsStepper) */
+.settings-stepper__middle {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+}
+
+.settings-stepper__middle > .settings-dropdown__value {
+    flex-grow: 0;
+}
+
+.settings-stepper__ticks {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 2px;
+}
+
+.settings-stepper__tick {
+    width: 10px;
+    height: 2px;
+    margin: 0 2px;
+    background-color: var(--color-text-disabled);
+    transition-property: background-color;
+    transition-duration: var(--duration-fast);
+}
+
+.settings-stepper__tick--current {
+    background-color: var(--color-text);
 }

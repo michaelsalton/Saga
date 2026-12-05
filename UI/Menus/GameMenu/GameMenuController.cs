@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Saga.Gameplay;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -16,6 +17,12 @@ namespace Saga.UI
         [SerializeField] List<string> journalCategories = new() { "Type 1", "Type 2" };
         [Tooltip("Collapsible groups in the Glossary tab, top to bottom. An entry's Category picks one: 1 is the first. Leave empty for a single flat list.")]
         [SerializeField] List<string> glossaryCategories = new();
+        [Tooltip("Every note in the game, so the Journal lists ones not picked up yet as \"???\". Leave empty to list only collected notes.")]
+        [SerializeField] NoteCatalog noteCatalog;
+        [Tooltip("Every glossary entry in the game, so the Glossary lists ones not unlocked yet as \"???\". Leave empty to list only unlocked entries.")]
+        [SerializeField] GlossaryCatalog glossaryCatalog;
+        [Tooltip("The map shown in the Map tab. Leave empty, or give it no image, to hide the tab.")]
+        [SerializeField] WorldMap worldMap;
 
         InputAction openAction;
         GameMenuScreen gameMenu;
@@ -26,7 +33,9 @@ namespace Saga.UI
             var previousTabAction = controls.FindAction("UI/PreviousTab", throwIfNotFound: true);
             var nextTabAction = controls.FindAction("UI/NextTab", throwIfNotFound: true);
             var scrollAction = controls.FindAction("UI/ScrollPage", throwIfNotFound: true);
-            gameMenu = new GameMenuScreen(gameMenuTemplate, previousTabAction, nextTabAction, scrollAction, journalCategories, glossaryCategories);
+            gameMenu = new GameMenuScreen(gameMenuTemplate, previousTabAction, nextTabAction, scrollAction, journalCategories, glossaryCategories, noteCatalog, glossaryCatalog, worldMap);
+            // built now, invisibly, so the first open has no hitch; the entries themselves still fill in on each open
+            uiRoot.Screens.Prewarm(new UIScreen[] { gameMenu });
         }
 
         void OnValidate()

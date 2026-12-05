@@ -91,7 +91,6 @@ namespace Saga.World.Editor
         {
             DrawProperty("_WindHeightFalloff");
             DrawProperty("_BranchResponse");
-            DrawProperty("_FlutterResponse");
         }
 
         void DrawAA(Material material)

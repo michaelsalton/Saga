@@ -19,8 +19,11 @@ namespace Saga.Gameplay
         // drawn as a dropdown of the game menu's category names; MenuCategoryDrawer also keeps it at 1 or more
         [MenuCategory(MenuCategoryAttribute.Glossary)]
         [SerializeField] int category = 1;
+        [Tooltip("Unlocked as soon as a game starts, with no trigger or pickup, e.g. a welcome entry. Needs to be in the scene's Glossary Catalog.")]
+        [SerializeField] bool unlockedFromStart;
 
         public string Term => term;
+        public bool UnlockedFromStart => unlockedFromStart;
         public string Description => description;
 
         public string Title => term;

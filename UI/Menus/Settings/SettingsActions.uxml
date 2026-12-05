@@ -2,17 +2,12 @@
     <saga:MenuActions>
         <saga:MenuAction name="reset" action="UI/Reset">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="LabelText" table="SagaUI" entry="common.reset" />
-            </Bindings>
-        </saga:MenuAction>
-        <saga:MenuAction name="confirm" action="UI/Confirm">
-            <Bindings>
-                <UnityEngine.Localization.LocalizedString property="LabelText" table="SagaUI" entry="common.confirm" />
+                <Unity.Localization.LocalizedString property="LabelText" table="SagaUI" entry="common.reset" />
             </Bindings>
         </saga:MenuAction>
         <saga:MenuAction name="back" cue="Back" action="UI/Cancel" input-triggers="false">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="LabelText" table="SagaUI" entry="common.back" />
+                <Unity.Localization.LocalizedString property="LabelText" table="SagaUI" entry="common.back" />
             </Bindings>
         </saga:MenuAction>
     </saga:MenuActions>

@@ -47,11 +47,11 @@ namespace Saga.Tests
             var tab = new VisualElement();
             var journal = WithClass(new VisualElement(), "journal");
             journal.Add(WithClass(new ScrollView(), "journal__list"));
+            journal.Add(WithClass(new Image(), "journal__image"));
             var reader = new VisualElement();
             reader.Add(WithClass(new Label(), "journal__placeholder"));
             reader.Add(WithClass(new Label(), "journal__title"));
             var page = WithClass(new ScrollView(), "journal__page");
-            page.Add(WithClass(new Image(), "journal__image"));
             page.Add(WithClass(new Label(), "journal__body"));
             reader.Add(page);
             journal.Add(reader);
@@ -148,7 +148,8 @@ namespace Saga.Tests
             CreateTab("A", "B").Fill();
             var focused = list.Query(className: UIScreen.DefaultFocusClass).ToList();
             Assert.AreEqual(1, focused.Count);
-            Assert.AreEqual("first", ((MenuButton)focused[0]).text);
+            // entries are listed in capitals
+            Assert.AreEqual("FIRST", ((MenuButton)focused[0]).text);
         }
     }
 }

@@ -11,7 +11,7 @@ namespace Saga.Tools.Editor
     static class SagaPrefabs
     {
         const string PackageRoot = "Packages/com.saltbox.saga";
-        const string PrefabFolder = PackageRoot + "/Prefabs";
+        const string PrefabFolder = PackageRoot + "/Showcase/Prefabs";
         internal const string GameUIPath = PrefabFolder + "/SagaGameUI.prefab";
         internal const string MainMenuUIPath = PrefabFolder + "/SagaMainMenuUI.prefab";
         internal const string PlayerPath = PrefabFolder + "/SagaPlayer.prefab";

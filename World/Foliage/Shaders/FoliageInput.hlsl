@@ -2,9 +2,9 @@
 #define SAGA_FOLIAGE_INPUT_INCLUDED
 
 // both must exist before Standard's input and passes are included, since the macros are expanded inside them
-#define SAGA_EXTRA_MATERIAL_PROPERTIES float _BranchResponse; float _FlutterResponse;
-#define SAGA_MODIFY_POSITION_WS(positionWS, IN) positionWS = SagaFoliageWind(SagaWindNow(), positionWS, TransformObjectToWorldNormal(IN.normalOS))
-#define SAGA_MODIFY_PREVIOUS_POSITION_WS(positionWS, IN) positionWS = SagaFoliageWind(SagaWindPrevious(), positionWS, TransformObjectToWorldNormal(IN.normalOS))
+#define SAGA_EXTRA_MATERIAL_PROPERTIES float _BranchResponse;
+#define SAGA_MODIFY_POSITION_WS(positionWS, IN) positionWS = SagaFoliageWind(SagaWindNow(), positionWS)
+#define SAGA_MODIFY_PREVIOUS_POSITION_WS(positionWS, IN) positionWS = SagaFoliageWind(SagaWindPrevious(), positionWS)
 
 #include "Packages/com.saltbox.saga/Rendering/Standard/Shaders/StandardInput.hlsl"
 #include "Packages/com.saltbox.saga/World/Wind/Shaders/Wind.hlsl"
@@ -29,7 +29,7 @@ float SagaFoliageRadius01(float3 positionWS, float3 pivotWS)
     return saturate(distance(positionWS.xz, pivotWS.xz) * rcp(halfWidth));
 }
 
-float3 SagaFoliageWind(SagaWindClock clock, float3 positionWS, float3 normalWS)
+float3 SagaFoliageWind(SagaWindClock clock, float3 positionWS)
 {
     // translation column of the model matrix; identity under static batching, so foliage must not be batching-static
     float3 pivotWS = GetObjectToWorldMatrix()._m03_m13_m23;
@@ -40,9 +40,7 @@ float3 SagaFoliageWind(SagaWindClock clock, float3 positionWS, float3 normalWS)
     float bendWeight = Sq(height01);
     // outer canopy swings most; the height factor keeps low spreading roots still
     float branchWeight = radius01 * height01 * _BranchResponse;
-    // per material, so a trunk submesh can bend with its tree without its bark rippling
-    float flutterWeight = height01 * _FlutterResponse;
-    return SagaApplyWindAt(clock, positionWS, normalWS, pivotWS, bendWeight, branchWeight, flutterWeight);
+    return SagaApplyWindAt(clock, positionWS, pivotWS, bendWeight, branchWeight);
 }
 
 #endif

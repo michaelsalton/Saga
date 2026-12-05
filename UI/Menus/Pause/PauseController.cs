@@ -30,6 +30,7 @@ namespace Saga.UI
         [SerializeField] VisualTreeAsset keyBindingsMenuTemplate;
         [SerializeField] VisualTreeAsset keyBindingsTemplate;
         [SerializeField] VisualTreeAsset audioTemplate;
+        [SerializeField] VisualTreeAsset accessibilityTemplate;
         [SerializeField] VisualTreeAsset saveSlotsTemplate;
         [Header("Credits")]
         [SerializeField] Credits credits;
@@ -50,12 +51,15 @@ namespace Saga.UI
             if (saveController == null) saveController = FindAnyObjectByType<SaveController>();
 
             var settingsScreen = SettingsScreen.Create(GameSettings.Current, uiRoot, controls,
-                settingsTemplate, displayTemplate, graphicsTemplate, controlsTemplate, keyBindingsMenuTemplate, keyBindingsTemplate, audioTemplate);
+                settingsTemplate, displayTemplate, graphicsTemplate, controlsTemplate, keyBindingsMenuTemplate, keyBindingsTemplate, audioTemplate, accessibilityTemplate);
             var creditsScreen = credits != null && creditsTemplate != null ? new CreditsScreen(creditsTemplate, credits, creditsPixelsPerSecond) : null;
             var saveScreen = saveController != null && saveSlotsTemplate != null ? new SaveSlotScreen(saveSlotsTemplate, SaveSlotScreen.Mode.Save, Save) : null;
             loadScreen = saveSlotsTemplate != null ? new SaveSlotScreen(saveSlotsTemplate, SaveSlotScreen.Mode.Load, Load) : null;
             pauseScreen = new PauseScreen(pauseTemplate, settingsScreen, creditsScreen, saveScreen, loadScreen, photoMode ? new PhotoModeScreen() : null, QuitToMenu);
             pauseScreen.Closed += ReleaseThumbnail;
+            // built now, invisibly, so the first pause opens on the frame it was asked for instead of with a hitch
+            uiRoot.Screens.Prewarm(settingsScreen.AllScreens);
+            uiRoot.Screens.Prewarm(new UIScreen[] { pauseScreen, creditsScreen, saveScreen, loadScreen });
         }
 
         // Start, not Awake: UIRoot copies its panel settings in its own Awake, and the order between the two isn't fixed

@@ -1,46 +1,56 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:saga="Saga.UI">
     <ui:Template name="SettingsActions" src="SettingsActions.uxml" />
-    <saga:MenuPanel>
+    <!-- Description and ChoiceDescriptions fill the info panel beside the menu; option descriptions are split on "|" because the text has commas -->
+    <saga:MenuPanel class="settings-page">
         <Bindings>
-            <UnityEngine.Localization.LocalizedString property="Title" table="SagaUI" entry="settings.graphics" />
+            <Unity.Localization.LocalizedString property="Title" table="SagaUI" entry="settings.graphics" />
         </Bindings>
         <saga:SettingsStepper class="default-focus">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="graphics.texture_quality" />
-                <UnityEngine.Localization.LocalizedStringList property="Choices" table="SagaUI" entry="graphics.quality_options" />
+                <Unity.Localization.LocalizedString property="label" table="SagaUI" entry="graphics.texture_quality" />
+                <Unity.Localization.LocalizedString property="Options" table="SagaUI" entry="graphics.quality_options" />
+                <Unity.Localization.LocalizedString property="Description" table="SagaUI" entry="graphics.texture_quality_info" />
+                <Unity.Localization.LocalizedString property="ChoiceDescriptionText" table="SagaUI" entry="graphics.texture_quality_options_info" />
                 <ui:DataBinding property="value" data-source-path="TextureQuality" binding-mode="TwoWay" />
             </Bindings>
         </saga:SettingsStepper>
         <saga:SettingsStepper>
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="graphics.shadow_quality" />
-                <UnityEngine.Localization.LocalizedStringList property="Choices" table="SagaUI" entry="graphics.quality_options" />
+                <Unity.Localization.LocalizedString property="label" table="SagaUI" entry="graphics.shadow_quality" />
+                <Unity.Localization.LocalizedString property="Options" table="SagaUI" entry="graphics.quality_options" />
+                <Unity.Localization.LocalizedString property="Description" table="SagaUI" entry="graphics.shadow_quality_info" />
+                <Unity.Localization.LocalizedString property="ChoiceDescriptionText" table="SagaUI" entry="graphics.shadow_quality_options_info" />
                 <ui:DataBinding property="value" data-source-path="ShadowQuality" binding-mode="TwoWay" />
             </Bindings>
         </saga:SettingsStepper>
         <saga:SettingsSlider low-value="0.5" high-value="1" step="0.05" format="0%">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="graphics.render_scale" />
+                <Unity.Localization.LocalizedString property="label" table="SagaUI" entry="graphics.render_scale" />
+                <Unity.Localization.LocalizedString property="Description" table="SagaUI" entry="graphics.render_scale_info" />
                 <ui:DataBinding property="value" data-source-path="RenderScale" binding-mode="TwoWay" />
             </Bindings>
         </saga:SettingsSlider>
-        <!-- its data source is an UpscalerViewModel set in SettingsScreen.Create: the choices depend on the machine -->
+        <!-- its data source is an UpscalerViewModel set in SettingsScreen.Create: the choices, and so their descriptions, depend on the machine -->
         <saga:SettingsStepper name="upscaler">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="graphics.upscaler" />
+                <Unity.Localization.LocalizedString property="label" table="SagaUI" entry="graphics.upscaler" />
+                <Unity.Localization.LocalizedString property="Description" table="SagaUI" entry="graphics.upscaler_info" />
                 <ui:DataBinding property="Choices" data-source-path="Choices" binding-mode="ToTarget" />
+                <ui:DataBinding property="ChoiceDescriptions" data-source-path="Descriptions" binding-mode="ToTarget" />
                 <ui:DataBinding property="value" data-source-path="Index" binding-mode="TwoWay" />
             </Bindings>
         </saga:SettingsStepper>
         <saga:SettingsToggle>
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="graphics.ambient_occlusion" />
+                <Unity.Localization.LocalizedString property="label" table="SagaUI" entry="graphics.ambient_occlusion" />
+                <Unity.Localization.LocalizedString property="Description" table="SagaUI" entry="graphics.ambient_occlusion_info" />
                 <ui:DataBinding property="value" data-source-path="AmbientOcclusion" binding-mode="TwoWay" />
             </Bindings>
         </saga:SettingsToggle>
         <saga:SettingsSlider low-value="40" high-value="110" step="1" format="0">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="SagaUI" entry="graphics.field_of_view" />
+                <Unity.Localization.LocalizedString property="label" table="SagaUI" entry="graphics.field_of_view" />
+                <Unity.Localization.LocalizedString property="Description" table="SagaUI" entry="graphics.field_of_view_info" />
                 <ui:DataBinding property="value" data-source-path="FieldOfView" binding-mode="TwoWay" />
             </Bindings>
         </saga:SettingsSlider>

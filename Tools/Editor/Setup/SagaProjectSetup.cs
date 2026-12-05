@@ -2,43 +2,26 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
-using UnityEditor.Localization;
 using UnityEngine;
-using UnityEngine.Localization;
-using UnityEngine.Localization.Settings;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 
 namespace Saga.Tools.Editor
 {
-    // Project Settings > Saga: what a project needs before Saga works in it, each with a fix, plus which configs are the project's own
+    // Project Settings > Saga: what a project needs before Saga works in it, each with a fix
     static class SagaProjectSetup
     {
         const string SettingsPath = "Project/Saga";
         const string PackageRoot = "Packages/com.saltbox.saga";
-        // the package's fallbacks; a project override lives at Resources/Saga/<name> and wins
-        const string DefaultsFolder = PackageRoot + "/Defaults/Resources/SagaDefaults";
-        const string OverrideFolder = "Assets/Saga/Resources/Saga";
         // where fixes put the project's own copies, since an installed package is read-only
         const string ProjectSettingsFolder = "Assets/Saga/Settings";
-        const string LocaleFolder = "Assets/Saga/Localization";
         // GUIDs of the package's SagaRPAsset and SagaRenderer, the starting point for the project's copy
         const string SagaPipelineGuid = "931e7a5dc5ed1004c92deb18f08281e8";
         const string SagaRendererGuid = "6738b89873dbb5442a9171bc78b2afc2";
-        const string SagaUITable = "SagaUI";
-        const string DefaultLocaleCode = "en-US";
 
         // loaded by name at runtime, so a build only keeps them if they're listed in Always Included Shaders
         static readonly string[] ShadersFoundByName = { "Hidden/Saga/BufferView" };
-
-        // configs Saga loads by name; the loaders try Resources/Saga/<name> first
-        static readonly (string name, string purpose)[] Configs =
-        {
-            ("AudioConfig", "mixer and buses"),
-            ("LoadingScreenSettings", "loading cover, tips, fade timing"),
-            ("ShaderWarmupSettings", "this game's traced pipeline states"),
-        };
 
         class Check
         {
@@ -95,26 +78,26 @@ namespace Saga.Tools.Editor
             new Check
             {
                 Title = "Localization settings exist",
-                Why = "Every menu label is bound to the SagaUI string table; with no Localization settings, nothing resolves and labels throw.",
-                Passes = () => LocalizationEditorSettings.ActiveLocalizationSettings != null,
-                FixLabel = "Create Localization settings",
-                Fix = CreateLocalizationSettings,
+                Why = "Every menu label is bound to the SagaUI table; with no Localization settings, nothing resolves and labels throw.",
+                Passes = () => SagaUITables.Settings() != null,
+                FixLabel = "Open Localization settings",
+                Fix = OpenLocalizationSettings,
             },
             new Check
             {
                 Title = "A locale exists, and startup picks one",
-                Why = "If the project locale names a language that isn't in the project, no language gets selected and every binding fails with \"SelectedLocale is null\".",
+                Why = "If the project locale names a language that isn't in the project, no language gets selected and every binding fails.",
                 Passes = HasSelectableLocale,
-                FixLabel = $"Add {DefaultLocaleCode} and select it",
-                Fix = EnsureDefaultLocale,
+                FixLabel = "Open Localization settings",
+                Fix = OpenLocalizationSettings,
             },
             new Check
             {
-                Title = "SagaUI tables registered and preloaded",
-                Why = "Localization loads tables through this project's Addressables; a table that isn't registered there can't be found, and one that isn't preloaded shows blank labels for a frame.",
-                Passes = SagaTablesRegistered,
-                FixLabel = "Register SagaUI",
-                Fix = RegisterSagaTables,
+                Title = "SagaUI has a table for every locale",
+                Why = "A language with no SagaUI table shows every menu label as missing.",
+                Passes = SagaUITables.CoverAllLocales,
+                FixLabel = "Add missing tables",
+                Fix = SagaUITables.AddMissingTables,
             },
             new Check
             {
@@ -165,15 +148,8 @@ namespace Saga.Tools.Editor
             foreach (var check in checks) DrawCheck(check);
 
             EditorGUILayout.Space(12);
-            EditorGUILayout.LabelField("Configuration", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("Saga loads each of these by name. The project's copy under Resources/Saga wins; without one, the package's default is used. Make a copy to change it for this game.", MessageType.None);
-            foreach (var (name, purpose) in Configs) DrawConfig(name, purpose);
-
-            EditorGUILayout.Space(12);
             EditorGUILayout.LabelField("Scene", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("Create Saga Scene copies the Demo scene, importing the Demo sample first if it isn't in the project. GameObject > Saga adds the game UI, the main menu UI or the player to the open scene.", MessageType.None);
-            // deferred out of the GUI pass: replacing the open scene and showing a modal dialog mid-layout breaks the layout stack
-            if (GUILayout.Button("Create Saga Scene", GUILayout.Width(230))) EditorApplication.delayCall += SagaSceneCreator.CreateScene;
+            EditorGUILayout.HelpBox("GameObject > Saga adds the game UI, the main menu UI or the player to the open scene.", MessageType.None);
             EditorGUILayout.EndScrollView();
         }
 
@@ -214,39 +190,6 @@ namespace Saga.Tools.Editor
                 Debug.LogException(exception);
                 EditorUtility.DisplayDialog("Saga setup", $"\"{check.FixLabel}\" failed: {exception.Message}\nSee the Console for details.", "OK");
             }
-        }
-
-        static void DrawConfig(string name, string purpose)
-        {
-            string overridePath = $"{OverrideFolder}/{name}.asset";
-            string defaultPath = $"{DefaultsFolder}/{name}.asset";
-            var projectCopy = FindProjectOverride(name);
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                EditorGUILayout.LabelField($"{name} ({purpose})", GUILayout.MinWidth(260));
-                EditorGUILayout.LabelField(projectCopy != null ? "project copy" : "package default", GUILayout.Width(110));
-                if (projectCopy != null)
-                {
-                    if (GUILayout.Button("Select", GUILayout.Width(150))) Select(projectCopy);
-                }
-                else if (GUILayout.Button("Create project copy", GUILayout.Width(150)))
-                {
-                    EnsureFolder(OverrideFolder);
-                    if (AssetDatabase.CopyAsset(defaultPath, overridePath)) Select(AssetDatabase.LoadMainAssetAtPath(overridePath));
-                    else Debug.LogError($"[Saga] Couldn't copy {defaultPath} to {overridePath}.");
-                }
-            }
-        }
-
-        // any Resources/Saga/<name> in the project counts, the same as the runtime lookup
-        static Object FindProjectOverride(string name)
-        {
-            foreach (string guid in AssetDatabase.FindAssets(name, new[] { "Assets" }))
-            {
-                string path = AssetDatabase.GUIDToAssetPath(guid).Replace('\\', '/');
-                if (path.EndsWith($"/Resources/Saga/{name}.asset")) return AssetDatabase.LoadMainAssetAtPath(path);
-            }
-            return null;
         }
 
         static bool UsesUrpEverywhere()
@@ -405,92 +348,19 @@ namespace Saga.Tools.Editor
             }
         }
 
-        static void CreateLocalizationSettings()
-        {
-            EnsureFolder(ProjectSettingsFolder);
-            var settings = ScriptableObject.CreateInstance<LocalizationSettings>();
-            AssetDatabase.CreateAsset(settings, $"{ProjectSettingsFolder}/LocalizationSettings.asset");
-            LocalizationEditorSettings.ActiveLocalizationSettings = settings;
-        }
+        // locales, the project locale and the startup selectors all live on Unity's own page
+        static void OpenLocalizationSettings() => SettingsService.OpenProjectSettings("Project/Localization");
 
         static bool HasSelectableLocale()
         {
-            var settings = LocalizationEditorSettings.ActiveLocalizationSettings;
-            if (settings == null) return false;
-            var locales = LocalizationEditorSettings.GetLocales();
-            string projectLocale = new SerializedObject(settings).FindProperty("m_ProjectLocaleIdentifier.m_Code").stringValue;
-            foreach (var locale in locales)
+            var settings = SagaUITables.Settings();
+            var projectLocale = settings != null ? settings.ProjectLocale : null;
+            if (projectLocale == null) return false;
+            foreach (var locale in settings.AvailableLocales)
             {
-                if (locale != null && locale.Identifier.Code == projectLocale) return true;
+                if (locale != null && locale.Code == projectLocale.Code) return true;
             }
             return false;
-        }
-
-        // the startup chain ends at the Specific Locale selector; pointing it and the project locale at a locale that exists means the chain always lands somewhere
-        static void EnsureDefaultLocale()
-        {
-            var settings = LocalizationEditorSettings.ActiveLocalizationSettings;
-            if (settings == null) CreateLocalizationSettings();
-            settings = LocalizationEditorSettings.ActiveLocalizationSettings;
-
-            Locale chosen = null;
-            foreach (var locale in LocalizationEditorSettings.GetLocales())
-            {
-                if (locale != null && locale.Identifier.Code == DefaultLocaleCode) chosen = locale;
-            }
-            if (chosen == null)
-            {
-                EnsureFolder(LocaleFolder);
-                chosen = Locale.CreateLocale(new LocaleIdentifier(DefaultLocaleCode));
-                // CreateLocale(LocaleIdentifier) only fills LocaleName; the asset filename comes from Object.name, which starts empty
-                chosen.name = chosen.LocaleName;
-                AssetDatabase.CreateAsset(chosen, $"{LocaleFolder}/{chosen.name}.asset");
-                LocalizationEditorSettings.AddLocale(chosen);
-            }
-
-            var serializedSettings = new SerializedObject(settings);
-            serializedSettings.FindProperty("m_ProjectLocaleIdentifier.m_Code").stringValue = DefaultLocaleCode;
-            SerializedProperty selectors = serializedSettings.FindProperty("m_StartupSelectors");
-            for (int i = 0; i < selectors.arraySize; i++)
-            {
-                SerializedProperty code = selectors.GetArrayElementAtIndex(i).FindPropertyRelative("m_LocaleId.m_Code");
-                if (code != null) code.stringValue = DefaultLocaleCode;
-            }
-            serializedSettings.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        static bool SagaTablesRegistered()
-        {
-            var collection = LocalizationEditorSettings.GetStringTableCollection(SagaUITable);
-            if (collection == null) return false;
-            foreach (var locale in LocalizationEditorSettings.GetLocales())
-            {
-                if (locale == null) continue;
-                var table = collection.GetTable(locale.Identifier);
-                if (table == null || !LocalizationEditorSettings.GetPreloadTableFlag(table)) return false;
-            }
-            return true;
-        }
-
-        // a table per locale, each registered with this project's Addressables and preloaded
-        static void RegisterSagaTables()
-        {
-            var collection = LocalizationEditorSettings.GetStringTableCollection(SagaUITable);
-            if (collection == null) throw new InvalidOperationException("The SagaUI string table collection isn't in the project. Is the Saga package installed?");
-            foreach (var locale in LocalizationEditorSettings.GetLocales())
-            {
-                if (locale == null || collection.GetTable(locale.Identifier) != null) continue;
-                // a new language's table goes in the project; an installed package can't take new files
-                EnsureFolder(LocaleFolder);
-                collection.AddNewTable(locale.Identifier, $"{LocaleFolder}/{SagaUITable}_{locale.Identifier.Code}.asset");
-            }
-            // registration first: setting the preload flag on a table Addressables doesn't know throws
-            collection.RefreshAddressables();
-            foreach (var locale in LocalizationEditorSettings.GetLocales())
-            {
-                var table = locale != null ? collection.GetTable(locale.Identifier) : null;
-                if (table != null) LocalizationEditorSettings.SetPreloadTableFlag(table, true);
-            }
         }
 
         static bool IsAlwaysIncluded(string shaderName)
@@ -517,12 +387,6 @@ namespace Saga.Tools.Editor
                 included.GetArrayElementAtIndex(included.arraySize - 1).objectReferenceValue = shader;
             }
             graphicsSettings.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        static void Select(Object asset)
-        {
-            Selection.activeObject = asset;
-            EditorGUIUtility.PingObject(asset);
         }
 
         internal static void EnsureFolder(string folderPath)

@@ -3,6 +3,8 @@ using UnityEngine;
 
 namespace Saga.Gameplay
 {
+    // registers in edit mode too, so InteractionBeacons can draw beams in the scene view; it has no Update, so nothing else runs
+    [ExecuteAlways]
     [DisallowMultipleComponent]
     public class InteractionMarker : MonoBehaviour
     {
@@ -24,6 +26,8 @@ namespace Saga.Gameplay
         {
             get
             {
+                // in edit mode colliders get added and removed after Awake, so the cached list can't be trusted
+                if (!Application.isPlaying) CacheParts();
                 Bounds combined = default;
                 bool any = false;
                 foreach (var part in colliders)
@@ -38,7 +42,9 @@ namespace Saga.Gameplay
             }
         }
 
-        void Awake()
+        void Awake() => CacheParts();
+
+        void CacheParts()
         {
             Interactable = GetComponentInParent<IInteractable>();
             colliders = GetComponentsInChildren<Collider>(includeInactive: true);

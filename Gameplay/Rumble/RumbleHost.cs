@@ -16,11 +16,13 @@ namespace Saga.Gameplay
 
         void Update()
         {
-            // frozen, not cleared, while a menu or loading cover holds the game: the shake resumes with the sound it belongs to
-            float deltaTime = GameTime.IsSuspended ? 0f : Time.unscaledDeltaTime;
-            Rumble.Step(deltaTime, out float low, out float high);
+            // game effects are frozen, not cleared, while a menu or loading cover holds the game: the shake resumes with the sound it belongs to.
+            // menu pulses run on real time regardless, since menus are open exactly while the game is suspended
+            bool suspended = GameTime.IsSuspended;
+            float deltaTime = Time.unscaledDeltaTime;
+            Rumble.Step(suspended ? 0f : deltaTime, deltaTime, gameAllowed: !suspended, out float low, out float high);
 
-            bool allowed = GameSettings.Current.Vibration && Rumble.GamepadInUse && !GameTime.IsSuspended;
+            bool allowed = GameSettings.Current.Vibration && Rumble.GamepadInUse;
             if (!allowed) low = high = 0f;
 
             // the pad the player last used; a pad that stopped being current is silenced before the new one starts

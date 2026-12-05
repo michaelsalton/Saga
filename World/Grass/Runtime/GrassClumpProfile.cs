@@ -18,7 +18,7 @@ namespace Saga.World
 
         [Range(1, 16)] [SerializeField] int cardCount = 3;
 
-        [Tooltip("Vertical subdivisions per card. One row bends like a hinged board; more let the wind curve it.")]
+        [Tooltip("Vertical subdivisions per card. One row bends like a hinged board; more let the lean curve it.")]
         [Range(1, 8)] [SerializeField] int rows = 4;
 
         [Tooltip("Metres from root to tip of the tallest rectangle. Shorter rectangles make proportionally shorter cards.")]

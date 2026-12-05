@@ -13,13 +13,15 @@ namespace Saga.UI
         readonly InputAction scrollAction;
         readonly JournalTab journalTab;
         readonly JournalTab glossaryTab;
+        // null when the game has no world map, and then the tab is gone too
+        readonly MapTab mapTab;
         // where focus was in each tab, so switching away and back lands on the same item
         readonly Dictionary<MenuTab, Focusable> lastFocusedInTab = new();
 
         public override bool HidesScene => true;
         protected override Focusable DefaultFocus => FocusTarget(tabs.SelectedTab);
 
-        public GameMenuScreen(VisualTreeAsset template, InputAction previousTabAction, InputAction nextTabAction, InputAction scrollAction, IReadOnlyList<string> journalCategories, IReadOnlyList<string> glossaryCategories) : base(template)
+        public GameMenuScreen(VisualTreeAsset template, InputAction previousTabAction, InputAction nextTabAction, InputAction scrollAction, IReadOnlyList<string> journalCategories, IReadOnlyList<string> glossaryCategories, NoteCatalog noteCatalog, GlossaryCatalog glossaryCatalog, WorldMap worldMap) : base(template)
         {
             this.previousTabAction = previousTabAction;
             this.nextTabAction = nextTabAction;
@@ -27,15 +29,23 @@ namespace Saga.UI
             tabs = Root.Q<MenuTabs>();
             var journal = Root.Q<MenuTab>("journal");
             var glossary = Root.Q<MenuTab>("glossary");
+            var map = Root.Q<MenuTab>("map");
+            // before the menu reaches a panel, so MenuTabs never builds a header for it
+            if (worldMap == null || worldMap.Image == null) map.RemoveFromHierarchy();
+            else mapTab = new MapTab(map, worldMap, () => Stack?.Top == this && tabs.SelectedTab == map);
             var notes = new JournalTab.Source
             {
-                Entries = () => Journal.Collected,
+                // the whole catalog, so notes not picked up yet still hold their slot as "???"
+                Entries = () => noteCatalog != null ? noteCatalog.Notes : Journal.Collected,
+                IsFound = entry => Journal.Contains((NoteAsset)entry),
                 IsSeen = entry => Journal.IsSeen((NoteAsset)entry),
                 MarkSeen = entry => Journal.MarkSeen((NoteAsset)entry),
             };
             var terms = new JournalTab.Source
             {
-                Entries = () => Glossary.Unlocked,
+                // the whole catalog, so entries not unlocked yet still hold their slot as "???"
+                Entries = () => glossaryCatalog != null ? glossaryCatalog.Entries : Glossary.Unlocked,
+                IsFound = entry => Glossary.Contains((GlossaryEntry)entry),
                 IsSeen = entry => Glossary.IsSeen((GlossaryEntry)entry),
                 MarkSeen = entry => Glossary.MarkSeen((GlossaryEntry)entry),
             };
@@ -58,6 +68,7 @@ namespace Saga.UI
             // before Show schedules focus, so the default-focus entry exists by the time focus looks for it
             journalTab.Fill();
             glossaryTab.Fill();
+            mapTab?.Fill();
         }
 
         // the next open starts on the first tab at its default, not wherever this visit ended
@@ -72,8 +83,9 @@ namespace Saga.UI
 
         void Step(int direction)
         {
-            // a sub-screen opened from a tab covers this one; the shoulder buttons aren't ours until it closes
-            if (Stack.Top != this || tabs.TabCount == 0) return;
+            // a sub-screen opened from a tab covers this one; the shoulder buttons aren't ours until it closes.
+            // Stack is null until the first open, and the action can fire before then: other screens enable the UI actions too
+            if (Stack?.Top != this || tabs.TabCount == 0) return;
             // wraps, so RB on the last tab lands on the first
             tabs.SelectedIndex = (tabs.SelectedIndex + direction + tabs.TabCount) % tabs.TabCount;
         }

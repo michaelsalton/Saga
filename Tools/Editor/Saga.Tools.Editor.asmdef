@@ -6,8 +6,6 @@
         "Saga.Gameplay",
         "Saga.UI",
         "Saga.UI.Menus",
-        "Unity.Localization",
-        "Unity.Localization.Editor",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime"
     ],

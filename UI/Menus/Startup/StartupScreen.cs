@@ -181,6 +181,9 @@ namespace Saga.UI
         // Back would pop this screen mid-fade; the same press already reaches the listener above and skips the card instead
         public override bool HandleBack() => true;
 
+        // opaque from its first frame, so the main menu pushed under it at launch is never glimpsed; it still fades out to reveal the menu
+        protected override bool FadesIn => false;
+
         async void Run(CancellationToken token)
         {
             // decided up front: finishing the setup cards below flips it for every later launch

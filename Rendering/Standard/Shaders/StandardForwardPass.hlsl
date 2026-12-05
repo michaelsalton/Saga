@@ -53,6 +53,11 @@
 TEXTURE2D(_SagaSSGITexture);
 #endif
 
+// a shader that doesn't need every Standard map swaps in its own sampler here; it takes SagaSampleSurface's arguments and returns a SagaSurface
+#ifndef SAGA_SAMPLE_SURFACE
+#define SAGA_SAMPLE_SURFACE SagaSampleSurface
+#endif
+
 #ifndef SAGA_MODIFY_SURFACE
 #define SAGA_MODIFY_SURFACE(surf, positionWS)
 #endif
@@ -153,7 +158,7 @@ half4 Frag(Varyings IN, FRONT_FACE_TYPE frontFace : FRONT_FACE_SEMANTIC) : SV_TA
     SAGA_ALPHA_CLIP(IN.uv);
     
     half faceSign = IS_FRONT_VFACE(frontFace, 1.0h, -1.0h);
-    SagaSurface surf = SagaSampleSurface(IN.uv, IN.positionWS, IN.normalWS, IN.tangentWS, viewDirWS, faceSign);
+    SagaSurface surf = SAGA_SAMPLE_SURFACE(IN.uv, IN.positionWS, IN.normalWS, IN.tangentWS, viewDirWS, faceSign);
 
     SAGA_MODIFY_SURFACE(surf, IN.positionWS);
 

@@ -1,5 +1,5 @@
 using UnityEngine;
-using UnityEngine.Localization;
+using Unity.Localization;
 
 namespace Saga.Gameplay
 {

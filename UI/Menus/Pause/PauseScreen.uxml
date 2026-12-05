@@ -1,42 +1,49 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:saga="Saga.UI">
-    <saga:MenuPanel>
+    <saga:MenuPanel class="pause-menu">
         <Bindings>
-            <UnityEngine.Localization.LocalizedString property="Title" table="SagaUI" entry="pause.title" />
+            <Unity.Localization.LocalizedString property="Title" table="SagaUI" entry="pause.title" />
         </Bindings>
         <saga:MenuButton name="resume" class="default-focus">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="common.resume" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="common.resume" />
             </Bindings>
         </saga:MenuButton>
         <saga:MenuButton name="save">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="pause.save" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="pause.save" />
             </Bindings>
         </saga:MenuButton>
         <saga:MenuButton name="load">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="menu.load_game" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="menu.load_game" />
             </Bindings>
         </saga:MenuButton>
         <saga:MenuButton name="photo">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="pause.photo_mode" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="pause.photo_mode" />
             </Bindings>
         </saga:MenuButton>
         <saga:MenuButton name="settings">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="menu.settings" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="menu.settings" />
             </Bindings>
         </saga:MenuButton>
         <saga:MenuButton name="credits">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="menu.credits" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="menu.credits" />
             </Bindings>
         </saga:MenuButton>
         <saga:MenuButton name="quit">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="pause.quit_to_menu" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="pause.quit_to_menu" />
             </Bindings>
         </saga:MenuButton>
+        <saga:MenuActions>
+            <saga:MenuAction name="back" cue="Back" action="UI/Cancel" input-triggers="false">
+                <Bindings>
+                    <Unity.Localization.LocalizedString property="LabelText" table="SagaUI" entry="common.back" />
+                </Bindings>
+            </saga:MenuAction>
+        </saga:MenuActions>
     </saga:MenuPanel>
 </ui:UXML>

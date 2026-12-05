@@ -9,14 +9,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5be51871efa6c3e4eae1703925c8f5ac, type: 3}
+  m_Script: {fileID: 19401, guid: 0000000000000000e000000000000000, type: 0}
   m_Name: SagaUI
-  m_EditorClassIdentifier: Unity.Localization.Editor::UnityEditor.Localization.StringTableCollection
-  m_SharedTableData: {fileID: 11400000, guid: d6351186b9fb373458d618304f7c3811, type: 2}
+  m_EditorClassIdentifier: UnityEditor.LocalizationRuntimeModule.dll::Unity.Localization.Editor.ResourceTableCollection
+  m_SharedData: {fileID: 11400000, guid: 7cd1ccb4b9ed56e429880d57c843d019, type: 2}
   m_Tables:
-  - {fileID: 11400000, guid: 1869020883c97514db97a4b2299d6939, type: 2}
+  - {fileID: 11400000, guid: 216dc2f4a17eb2c4eb7809f95667fe18, type: 2}
+  - {fileID: 11400000, guid: 32a846b4786fa1a4fbbd4159bf30c9e0, type: 2}
+  - {fileID: 11400000, guid: 89465998889276145ba21e51559825b5, type: 2}
+  m_ProviderId: Unity.Localization.Providers.ReferencedAssetProvider
   m_Extensions: []
-  m_Group: String Table
   references:
     version: 2
     RefIds: []

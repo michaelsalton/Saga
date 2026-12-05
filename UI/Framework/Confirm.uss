@@ -23,3 +23,10 @@
     color: var(--color-text-dim);
     white-space: normal;
 }
+
+/* a dialog doesn't slide in from an edge; it settles in place from slightly smaller. Doubled up so it outranks the edge slide in Framework.uss */
+.confirm.screen--hidden,
+.menus-left .confirm.screen--hidden {
+    translate: 0 0;
+    scale: 0.97 0.97;
+}

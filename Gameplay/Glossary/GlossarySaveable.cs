@@ -22,6 +22,20 @@ namespace Saga.Gameplay
 
         public override string SaveKey => "glossary";
 
+        protected override void Start()
+        {
+            // registering restores a loaded save on the spot, and Restore clears the glossary, so the starting entries go in after it
+            base.Start();
+            if (catalog == null) return;
+            var startingEntries = new List<GlossaryEntry>();
+            foreach (var entry in catalog.Entries)
+            {
+                if (entry != null && entry.UnlockedFromStart) startingEntries.Add(entry);
+            }
+            // the toasting overload, so a new game pops the welcome up; a loaded save already holds them, and nothing new means no toast
+            Glossary.Unlock(startingEntries);
+        }
+
         public override string Capture()
         {
             var state = new State();

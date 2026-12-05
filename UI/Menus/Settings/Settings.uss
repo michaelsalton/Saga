@@ -1,0 +1,325 @@
+/* the settings menu: black bars top and bottom with a dimmed band between, the categories down the left (SettingsScreen),
+   the open category's rows in the middle and the focused row's description on the right (each page, which KeepsScreenBelowShown).
+   Both layouts share the same frame, so the page lines up over the list it opened from: the 132px borders are the bars,
+   and positions inside are measured from the band's top-left corner */
+
+.settings-home,
+.settings-page {
+    --color-highlight: rgb(214, 240, 252);
+    --color-list: rgba(220, 228, 236, 0.62);
+    --color-rule: rgba(255, 255, 255, 0.3);
+    --settings-edge: 56px;
+    --settings-top: 64px;
+    /* where the rows start: level with the first category, below the "Settings" heading and its rule, as in the list on the left */
+    --settings-rows-top: 112px;
+}
+
+/* doubled class so these win over .menus-left .menu, which would otherwise pull the panel to a screen edge */
+.settings-home.menu,
+.settings-page.menu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    padding: 0;
+    align-items: stretch;
+    justify-content: flex-start;
+    border-top-width: 132px;
+    border-bottom-width: 132px;
+}
+
+.settings-home.menu {
+    border-color: rgb(0, 0, 0);
+    background-color: rgba(10, 12, 20, 0.82);
+}
+
+/* the page draws no bars or band of its own: the categories' screen stays underneath and draws them */
+.settings-page.menu {
+    border-color: transparent;
+}
+
+/* the categories */
+
+.settings-home > .menu__panel {
+    position: absolute;
+    left: var(--settings-edge);
+    top: var(--settings-top);
+    bottom: 0;
+    width: 26%;
+    min-width: 0;
+    padding: 0;
+}
+
+.settings-home .menu__title {
+    margin: 0 0 var(--space-2) 0;
+    padding-bottom: 4px;
+    border-bottom-width: 1px;
+    border-color: var(--color-rule);
+    font-size: 20px;
+    letter-spacing: 1px;
+    color: rgba(230, 236, 242, 0.85);
+    -unity-text-align: middle-left;
+}
+
+.settings-home .menu-button {
+    min-height: 44px;
+    padding: 4px 24px 4px 34px;
+    font-size: 28px;
+    letter-spacing: 3px;
+    color: var(--color-list);
+    -unity-text-align: middle-left;
+}
+
+.settings-home .menu-button:focus,
+.pointer-mode .settings-home .menu-button:hover {
+    color: var(--color-text);
+}
+
+.pointer-mode .settings-home .menu-button:focus {
+    color: var(--color-list);
+}
+
+/* the category whose page is open; doubled classes so it outranks the focus and hover rules above */
+.settings-home .settings-home__category.settings-home__category--open,
+.pointer-mode .settings-home .settings-home__category.settings-home__category--open {
+    color: var(--color-highlight);
+    text-shadow: 0 0 8px rgba(150, 210, 255, 0.6);
+}
+
+/* clips the right half of a turned square, leaving a triangle that points at the category */
+.settings-home__arrow {
+    position: absolute;
+    left: 6px;
+    top: 50%;
+    width: 9px;
+    height: 18px;
+    margin-top: -9px;
+    overflow: hidden;
+    display: none;
+}
+
+.settings-home__arrow-shape {
+    position: absolute;
+    left: -6.5px;
+    top: 2.5px;
+    width: 13px;
+    height: 13px;
+    rotate: 45deg;
+    background-color: var(--color-highlight);
+}
+
+.settings-home__category--open .settings-home__arrow {
+    display: flex;
+}
+
+/* Back sits in the bottom bar, under the list */
+.settings-home .menu__actions {
+    position: absolute;
+    left: 0;
+    bottom: -88px;
+    margin: 0;
+    justify-content: flex-start;
+}
+
+.settings-home .menu__actions > .menu-button {
+    margin: 0 var(--space-2) 0 0;
+    padding: var(--space-1) 0;
+    font-size: var(--font-size-body);
+    letter-spacing: 0;
+}
+
+/* a page: its rows in the middle column */
+
+.settings-page > .menu__panel {
+    position: absolute;
+    left: 29%;
+    right: 27%;
+    top: var(--settings-rows-top);
+    bottom: 0;
+    min-width: 0;
+    padding: 0;
+}
+
+/* the open category is already marked in the list */
+.settings-page .menu__title {
+    display: none;
+}
+
+.settings-page .settings-row {
+    min-height: 44px;
+    margin: 0 0 2px 0;
+    padding: 2px 20px;
+    border-width: 1px;
+    border-color: transparent;
+    align-items: center;
+    transition-property: border-color, background-color;
+    transition-duration: var(--duration-fast);
+}
+
+.settings-page .settings-row > .unity-base-field__label {
+    min-width: 0;
+    width: 50%;
+    font-size: 26px;
+    letter-spacing: 2px;
+    color: var(--color-list);
+}
+
+/* the focused row is boxed, the way the gamepad sees it; with the mouse, the hovered row instead */
+.settings-page .settings-row:focus,
+.pointer-mode .settings-page .settings-row:hover {
+    border-color: rgba(255, 255, 255, 0.85);
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.pointer-mode .settings-page .settings-row:focus {
+    border-color: transparent;
+    background-color: transparent;
+}
+
+.settings-page .settings-row:focus > .unity-base-field__label,
+.pointer-mode .settings-page .settings-row:hover > .unity-base-field__label {
+    color: var(--color-text);
+}
+
+.settings-page .settings-dropdown__value {
+    font-size: 26px;
+    letter-spacing: 2px;
+    color: rgba(230, 236, 242, 0.85);
+}
+
+.settings-page .settings-row:focus .settings-dropdown__value {
+    color: var(--color-highlight);
+}
+
+.settings-page .settings-dropdown__arrow {
+    padding: 0 var(--space-1);
+    color: var(--color-list);
+}
+
+.settings-page .settings-slider__value {
+    font-size: 26px;
+    color: rgba(230, 236, 242, 0.85);
+}
+
+/* the key bindings menu's two choices, styled like the rows */
+.settings-page .menu-button {
+    min-height: 44px;
+    margin: 0 0 2px 0;
+    padding: 2px 20px;
+    border-width: 1px;
+    border-color: transparent;
+    font-size: 26px;
+    letter-spacing: 2px;
+    color: var(--color-list);
+    -unity-text-align: middle-left;
+}
+
+.settings-page .menu-button:focus,
+.pointer-mode .settings-page .menu-button:hover {
+    border-color: rgba(255, 255, 255, 0.85);
+    color: var(--color-text);
+}
+
+.pointer-mode .settings-page .menu-button:focus {
+    border-color: transparent;
+    color: var(--color-list);
+}
+
+.settings-page .settings-bindings {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+/* Reset and Confirm sit at the right of the bottom bar on every page; SettingsPage moves them straight under the MenuPanel,
+   so this is measured from the band, the same as the categories' Back at the bar's left. Plain text there, not boxed like the rows */
+.settings-page .menu__actions {
+    position: absolute;
+    right: var(--settings-edge);
+    bottom: -88px;
+    margin: 0;
+    justify-content: flex-end;
+}
+
+.settings-page .menu__actions > .menu-button,
+.pointer-mode .settings-page .menu__actions > .menu-button:hover,
+.settings-page .menu__actions > .menu-button:focus {
+    min-height: 0;
+    margin: 0 0 0 var(--space-2);
+    padding: var(--space-1) 0;
+    border-color: transparent;
+    font-size: var(--font-size-body);
+    letter-spacing: 0;
+}
+
+.settings-page .menu__actions > .menu-button:focus,
+.pointer-mode .settings-page .menu__actions > .menu-button:hover {
+    color: var(--color-text);
+}
+
+/* the description, in the right column: the focused row's name over a rule, its text, then each option's */
+
+.settings-page .item-info {
+    position: absolute;
+    right: var(--settings-edge);
+    top: var(--settings-top);
+    width: 22%;
+    max-height: 80%;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: transparent;
+}
+
+.settings-page .item-info__title {
+    margin: 0 0 var(--space-2) 0;
+    padding-bottom: 4px;
+    border-bottom-width: 1px;
+    border-color: var(--color-rule);
+    font-size: 26px;
+    letter-spacing: 2px;
+    color: rgba(230, 236, 242, 0.92);
+    white-space: normal;
+}
+
+.settings-page .item-info__description {
+    font-size: 22px;
+    color: rgba(220, 226, 234, 0.75);
+}
+
+.settings-page .item-info__option-name {
+    font-size: 20px;
+    letter-spacing: 1px;
+    color: var(--color-list);
+}
+
+.settings-page .item-info__option-text {
+    font-size: 20px;
+    color: rgba(220, 226, 234, 0.55);
+}
+
+.settings-page .item-info__option--selected > .item-info__option-name {
+    color: var(--color-highlight);
+}
+
+.settings-page .item-info__option--selected > .item-info__option-text {
+    color: rgba(220, 226, 234, 0.85);
+}
+
+/* the stepper's position dashes: dim, the current one in the highlight colour, brighter while the row is focused */
+.settings-page .settings-stepper__tick {
+    background-color: rgba(220, 228, 236, 0.25);
+}
+
+.settings-page .settings-stepper__tick--current {
+    background-color: rgba(230, 236, 242, 0.85);
+}
+
+.settings-page .settings-row:focus .settings-stepper__tick--current {
+    background-color: var(--color-highlight);
+}
+
+/* a page's own Back: the categories' Back at the bar's left does the same job, and Cancel still works */
+.settings-page #back {
+    display: none;
+}

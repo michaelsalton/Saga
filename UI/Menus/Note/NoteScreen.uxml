@@ -11,7 +11,7 @@
         <saga:MenuActions class="note__actions">
             <saga:MenuAction name="back" cue="Back" action="UI/Cancel" input-triggers="false" class="default-focus">
                 <Bindings>
-                    <UnityEngine.Localization.LocalizedString property="LabelText" table="SagaUI" entry="common.close" />
+                    <Unity.Localization.LocalizedString property="LabelText" table="SagaUI" entry="common.close" />
                 </Bindings>
             </saga:MenuAction>
         </saga:MenuActions>

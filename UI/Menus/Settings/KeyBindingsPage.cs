@@ -21,6 +21,12 @@ namespace Saga.UI
         readonly List<KeyBindingRow> rows = new();
         InputActionRebindingExtensions.RebindingOperation rebind;
 
+        // takes the middle over from the keyboard-or-gamepad menu it was opened from, rather than sitting beside it
+        public override bool KeepsScreenBelowShown => false;
+
+        // the keyboard-or-gamepad menu it came from is hidden, so focus has nowhere to stay: it lands on the first binding
+        protected override Focusable DefaultFocus => Root.Q(className: DefaultFocusClass);
+
         // titleKey: an entry in the SagaUI table, bound so the title follows a language change
         public KeyBindingsPage(VisualTreeAsset template, GameSettings settings, InputActionAsset controls, InputKind device, string titleKey)
             : base(template, settings, settings, _ => settings.BindingOverrides = ResetDevice(controls, device))
@@ -38,7 +44,7 @@ namespace Saga.UI
 
             // built with the menu, so the saved bindings are live before gameplay reads its first input
             ApplyStoredOverrides();
-            // kept for the page's lifetime: Back and Reset change the setting, and the asset has to follow
+            // kept for the page's lifetime: Reset changes the setting, and the asset has to follow
             settings.Changed += OnSettingChanged;
         }
 
@@ -51,7 +57,8 @@ namespace Saga.UI
                 UICueEvent.Send(Root, UICue.Back);
                 return true;
             }
-            return IsCapturingInput;
+            // a row mid-capture keeps Back for itself
+            return IsCapturingInput || base.HandleBack();
         }
 
         public override bool IsCapturingInput => rebind != null || rows.Exists(row => row.IsCapturing);
@@ -65,7 +72,6 @@ namespace Saga.UI
         protected override void OnClosed()
         {
             rebind?.Cancel();
-            // restores the committed setting, which reloads the asset through OnSettingChanged
             base.OnClosed();
         }
 
@@ -138,7 +144,7 @@ namespace Saga.UI
                 ListeningText = UIStrings.Get(device == InputKind.Gamepad ? "bindings.press_button" : "bindings.press_key"),
             };
             // rows are built after UIScreen wires hover-to-focus, so each needs its own
-            row.RegisterCallback<PointerEnterEvent>(_ => row.Focus());
+            RegisterMenuItem(row);
             row.Activated += StartRebind;
             rows.Add(row);
             list.Add(row);
@@ -208,7 +214,7 @@ namespace Saga.UI
             }
         }
 
-        // an override back to the authored key is no override, so Confirm doesn't light up for a round trip
+        // an override back to the authored key is no override, so a round trip leaves the saved overrides empty
         static void ClearRedundantOverride(InputAction action, int bindingIndex)
         {
             var binding = action.bindings[bindingIndex];

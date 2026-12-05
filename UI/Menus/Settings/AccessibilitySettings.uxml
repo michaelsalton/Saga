@@ -1,0 +1,51 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:saga="Saga.UI">
+    <ui:Template name="SettingsActions" src="SettingsActions.uxml" />
+    <!-- comfort and visibility settings gathered from Display and Controls, plus the language; all but the language bind to GameSettings directly -->
+    <saga:MenuPanel class="settings-page">
+        <Bindings>
+            <Unity.Localization.LocalizedString property="Title" table="SagaUI" entry="settings.accessibility" />
+        </Bindings>
+        <!-- first, so a player stuck in a language they can't read finds it in one move; its data source is a LanguageViewModel set in SettingsScreen.Create -->
+        <saga:SettingsStepper name="language" class="default-focus">
+            <Bindings>
+                <Unity.Localization.LocalizedString property="label" table="SagaUI" entry="language.language" />
+                <Unity.Localization.LocalizedString property="Description" table="SagaUI" entry="language.language_info" />
+                <ui:DataBinding property="Choices" data-source-path="Choices" binding-mode="ToTarget" />
+                <ui:DataBinding property="value" data-source-path="Index" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsStepper>
+        <saga:SettingsStepper>
+            <Bindings>
+                <Unity.Localization.LocalizedString property="label" table="SagaUI" entry="display.color_filter" />
+                <!-- order must match Saga.Rendering.ColorVisionMode -->
+                <Unity.Localization.LocalizedString property="Options" table="SagaUI" entry="display.color_filter_options" />
+                <ui:DataBinding property="value" data-source-path="ColorFilter" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsStepper>
+        <saga:SettingsSlider low-value="0" high-value="1" step="0.1" format="0%">
+            <Bindings>
+                <Unity.Localization.LocalizedString property="label" table="SagaUI" entry="display.color_filter_strength" />
+                <ui:DataBinding property="value" data-source-path="ColorFilterStrength" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsSlider>
+        <saga:SettingsToggle>
+            <Bindings>
+                <Unity.Localization.LocalizedString property="label" table="SagaUI" entry="display.reduce_flashing" />
+                <ui:DataBinding property="value" data-source-path="ReduceFlashing" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsToggle>
+        <saga:SettingsToggle>
+            <Bindings>
+                <Unity.Localization.LocalizedString property="label" table="SagaUI" entry="controls.head_bob" />
+                <ui:DataBinding property="value" data-source-path="HeadBob" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsToggle>
+        <saga:SettingsToggle>
+            <Bindings>
+                <Unity.Localization.LocalizedString property="label" table="SagaUI" entry="controls.idle_sway" />
+                <ui:DataBinding property="value" data-source-path="IdleSway" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsToggle>
+        <ui:Instance template="SettingsActions" />
+    </saga:MenuPanel>
+</ui:UXML>

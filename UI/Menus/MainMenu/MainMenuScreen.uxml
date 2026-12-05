@@ -2,32 +2,32 @@
     <saga:MenuPanel>
         <saga:MenuButton name="continue">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="menu.continue" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="menu.continue" />
             </Bindings>
         </saga:MenuButton>
         <saga:MenuButton name="new-game">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="menu.new_game" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="menu.new_game" />
             </Bindings>
         </saga:MenuButton>
         <saga:MenuButton name="load">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="menu.load_game" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="menu.load_game" />
             </Bindings>
         </saga:MenuButton>
         <saga:MenuButton name="settings">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="menu.settings" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="menu.settings" />
             </Bindings>
         </saga:MenuButton>
         <saga:MenuButton name="credits">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="menu.credits" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="menu.credits" />
             </Bindings>
         </saga:MenuButton>
         <saga:MenuButton name="quit">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="menu.quit" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="menu.quit" />
             </Bindings>
         </saga:MenuButton>
     </saga:MenuPanel>

@@ -1,24 +1,17 @@
 {
   "name": "com.saltbox.saga",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "displayName": "Saga",
   "description": "Game framework for URP: a custom PBR rendering library, with world-building, gameplay, and UI built on top.",
   "unity": "7000.0",
   "author": {
-    "name": "Saltbox"
+    "name": "Saltbox Interactive"
   },
-  "samples": [
-    {
-      "displayName": "Demo",
-      "description": "Demo and main menu scenes, prefabs (torch, notes, pictures, grass), example credits and notes, terrain, and the Saga/Standard materials and textures they use. Saga > Create Scene copies the Demo scene and imports this sample if it isn't in the project. About 1.7 GB.",
-      "path": "Samples~/Demo"
-    }
-  ],
   "dependencies": {
     "com.unity.render-pipelines.universal": "17.7.0",
     "com.unity.inputsystem": "7.0.0",
     "com.unity.splines": "2.9.2",
     "com.unity.cinemachine": "6.7.0",
-    "com.unity.localization": "2.0.0"
+    "com.unity.modules.localizationruntime": "1.0.0"
   }
 }

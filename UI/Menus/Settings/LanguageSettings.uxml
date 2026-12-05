@@ -1,0 +1,18 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:saga="Saga.UI">
+    <ui:Template name="SettingsActions" src="SettingsActions.uxml" />
+    <!-- its data source is a LanguageViewModel set in SettingsScreen.Create: the choices are the locales this build ships -->
+    <saga:MenuPanel class="settings-page">
+        <Bindings>
+            <Unity.Localization.LocalizedString property="Title" table="SagaUI" entry="settings.language" />
+        </Bindings>
+        <saga:SettingsStepper class="default-focus">
+            <Bindings>
+                <Unity.Localization.LocalizedString property="label" table="SagaUI" entry="language.language" />
+                <Unity.Localization.LocalizedString property="Description" table="SagaUI" entry="language.language_info" />
+                <ui:DataBinding property="Choices" data-source-path="Choices" binding-mode="ToTarget" />
+                <ui:DataBinding property="value" data-source-path="Index" binding-mode="TwoWay" />
+            </Bindings>
+        </saga:SettingsStepper>
+        <ui:Instance template="SettingsActions" />
+    </saga:MenuPanel>
+</ui:UXML>

@@ -6,7 +6,9 @@ using System.Text;
 using Saga.Gameplay;
 using Saga.Rendering;
 using Saga.UI;
+using Saga.World;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
@@ -22,10 +24,13 @@ namespace Saga.DevTools
         static float depthRange = DefaultDepthRange;
         // one instance per distinct line, so typing the same command again extends the line on screen the way a repeating sound would
         static readonly Dictionary<string, LiteralCaption> typedCaptions = new();
+        // the mode TAA replaced on each camera, so taa off hands back FXAA or SMAA instead of leaving the camera with none
+        static readonly Dictionary<Camera, AntialiasingMode> modesBeforeTaa = new();
 
         public static void Register()
         {
             depthRange = DefaultDepthRange;
+            modesBeforeTaa.Clear();
             // created at runtime, so nothing destroys them when Play ends; last session's are cleared here
             foreach (var caption in typedCaptions.Values)
             {
@@ -37,8 +42,11 @@ namespace Saga.DevTools
             DebugCommands.Register("scenes", "scenes", "List the scenes in the build", _ => ListScenes());
             DebugCommands.Register("load", "load <scene>", "Load a scene from the build by name", LoadScene);
             DebugCommands.Register("note", "note <name|all>", "Collect a note into the journal", GiveNote);
+            DebugCommands.Register("poi", "poi <name|all>", "Reveal a map location, or every one in the loaded scenes", RevealPoi);
             DebugCommands.Register("view", "view off | surface <mode> | buffer <mode> [depth range]", "Saga debug views", View);
             DebugCommands.Register("graph", "graph [on|off]", "Toggle the frame-time graph", Graph);
+            DebugCommands.Register("grass", "grass [on|off]", "Toggle every Saga grass component, for timing what grass costs", Grass);
+            DebugCommands.Register("taa", "taa [on|off]", "Toggle temporal anti-aliasing on every game camera", Taa);
             DebugCommands.Register("pso", "pso [trace start|trace stop|misses]", "Shader warmup status, pipeline state tracing, and saving what the warmup missed", Pso);
             DebugCommands.Register("caption", "caption speech|sound \"text\" [\"speaker\"] [seconds] | caption <asset name>", "Post a caption to the caption HUD", PostCaption);
         }
@@ -206,6 +214,29 @@ namespace Saga.DevTools
             return all ? "No uncollected notes are loaded." : $"No uncollected note named '{arguments[0]}' is loaded.";
         }
 
+        static string RevealPoi(string[] arguments)
+        {
+            if (arguments.Length == 0) throw new ArgumentException("Needs a location name, or all.");
+            bool all = string.Equals(arguments[0], "all", StringComparison.OrdinalIgnoreCase);
+            // a name can have spaces, e.g. poi camp cabins
+            string name = string.Join(" ", arguments);
+
+            // only markers in the loaded scenes: the map lists no others, and a marker's id lives on the marker
+            int revealed = 0;
+            foreach (var marker in MapMarker.Active)
+            {
+                if (marker == null || marker.IsRevealed) continue;
+                if (!all && !string.Equals(marker.Label, name, StringComparison.OrdinalIgnoreCase)) continue;
+                // all of them at once would bury the screen in toasts; one goes through Reveal, toast and all, like a real find
+                if (all) Map.Discover(marker.Id);
+                else marker.Reveal();
+                revealed++;
+            }
+
+            if (revealed > 0) return $"Revealed {revealed} location{(revealed == 1 ? "" : "s")}.";
+            return all ? "Every location in the loaded scenes is already revealed." : $"No hidden location named '{name}' is loaded.";
+        }
+
         static string View(string[] arguments)
         {
             if (arguments.Length == 0) return $"surface {SagaDebugView.SurfaceView}, buffer {SagaDebugView.BufferView}";
@@ -244,6 +275,57 @@ namespace Saga.DevTools
             bool show = arguments.Length == 0 ? !FrameTimeOverlay.Visible : ParseSwitch(arguments[0]);
             FrameTimeOverlay.Visible = show;
             return null;
+        }
+
+        static string Grass(string[] arguments)
+        {
+            // found per call, like the player: a scene load replaces them
+            SagaGrass[] grasses = Object.FindObjectsByType<SagaGrass>(FindObjectsSortMode.None);
+            if (grasses.Length == 0) return "No SagaGrass in the loaded scenes.";
+
+            // with no argument, any grass still drawing means the toggle turns it all off
+            bool anyEnabled = Array.Exists(grasses, grass => grass.enabled);
+            bool show = arguments.Length == 0 ? !anyEnabled : ParseSwitch(arguments[0]);
+            foreach (SagaGrass grass in grasses)
+                grass.enabled = show;
+            return $"grass {(show ? "on" : "off")} ({grasses.Length} component{(grasses.Length == 1 ? "" : "s")})";
+        }
+
+        static string Taa(string[] arguments)
+        {
+            // base cameras only: an overlay camera renders into its base camera's target, which owns the anti-aliasing
+            var cameras = new List<UniversalAdditionalCameraData>();
+            foreach (Camera camera in Camera.allCameras)
+            {
+                if (camera.cameraType != CameraType.Game) continue;
+                var cameraData = camera.GetUniversalAdditionalCameraData();
+                if (cameraData.renderType == CameraRenderType.Base) cameras.Add(cameraData);
+            }
+            if (cameras.Count == 0) return "No enabled game cameras.";
+
+            // with no argument, any camera still running TAA means the toggle turns it off everywhere
+            bool anyOn = cameras.Exists(cameraData => cameraData.antialiasing == AntialiasingMode.TemporalAntiAliasing);
+            bool enable = arguments.Length == 0 ? !anyOn : ParseSwitch(arguments[0]);
+            foreach (var cameraData in cameras)
+            {
+                var camera = cameraData.GetComponent<Camera>();
+                if (enable && cameraData.antialiasing != AntialiasingMode.TemporalAntiAliasing)
+                {
+                    modesBeforeTaa[camera] = cameraData.antialiasing;
+                    cameraData.antialiasing = AntialiasingMode.TemporalAntiAliasing;
+                }
+                else if (!enable && cameraData.antialiasing == AntialiasingMode.TemporalAntiAliasing)
+                {
+                    cameraData.antialiasing = modesBeforeTaa.TryGetValue(camera, out var previous) ? previous : AntialiasingMode.None;
+                    modesBeforeTaa.Remove(camera);
+                }
+            }
+
+            string reply = $"taa {(enable ? "on" : "off")} ({cameras.Count} camera{(cameras.Count == 1 ? "" : "s")})";
+            // URP skips TAA when MSAA is on, so the switch would look like it did nothing
+            if (enable && UniversalRenderPipeline.asset != null && UniversalRenderPipeline.asset.msaaSampleCount > 1)
+                reply += $"\nMSAA is {UniversalRenderPipeline.asset.msaaSampleCount}x on the active URP asset; URP won't run TAA until it's off.";
+            return reply;
         }
 
         // invariant: on a machine set to a comma decimal separator, "0.5" would otherwise fail to parse

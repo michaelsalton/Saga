@@ -10,4 +10,14 @@
     --space-edge: 120px;
     --font-size-title: 48px;
     --font-size-body: 24px;
+    --font-size-small: 20px;
+    /* motion: every transition takes its length and curve from here, so the whole UI can be retimed in one place */
+    /* colour changes on hover and focus, which should feel immediate */
+    --duration-fast: 0.08s;
+    /* things that move, like the tab underline and chevrons */
+    --duration-medium: 0.12s;
+    /* things that arrive or leave, like toasts */
+    --duration-slow: 0.25s;
+    /* starts quick and settles: anything sliding into place */
+    --ease-out: ease-out-cubic;
 }

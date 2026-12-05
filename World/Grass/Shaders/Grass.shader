@@ -12,11 +12,7 @@ Shader "Saga/Grass"
         [MainTexture] _BaseMap ("Base Map", 2D) = "white" {}
         [MainColor] _BaseColor ("Base Color", Color) = (1.0, 1.0, 1.0, 1)
 
-        [Normal] _NormalMap ("Normal Map", 2D) = "bump" {}
-        _NormalScale ("Normal Scale", Range(0, 8)) = 1
-        [NoScaleOffset] _ORMMap ("ORM (R=AO G=Rough)", 2D) = "white" {}
         _Roughness ("Roughness",  Range(0, 1)) = 0.5
-        _OcclusionStrength ("Occlusion Strength", Range(0, 1)) = 1
 
         [ToggleOff(_SPECULAR_AA_OFF)] _SpecularAA ("Specular Anti-Aliasing", Float) = 1
         [ToggleOff(_MULTISCATTER_OFF)] _MultiScatter ("Multiple Scattering Compensation", Float) = 1
@@ -25,8 +21,6 @@ Shader "Saga/Grass"
 
         [ToggleOff] _EnvironmentReflections ("Environment Reflections", Float) = 1
 
-        _BranchResponse ("Sway Response", Range(0, 1)) = 1
-        _FlutterResponse ("Blade Flutter Response", Range(0, 1)) = 1
 
         [Header(Variation)]
         _DryTint ("Dry Tint", Color) = (1.0, 0.85, 0.55, 1)
@@ -59,13 +53,18 @@ Shader "Saga/Grass"
 
     SubShader
     {
-        // AlwaysRenderMotionVectors: the indirect draw's own transform never changes, so without it URP would skip the motion vectors pass and the swaying grass would read as still
+        // AlwaysRenderMotionVectors: the indirect draw's own transform never changes, so without it URP would skip the motion vectors pass and the leaning grass would read as still
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "AlwaysRenderMotionVectors"="true" }
         LOD 100
 
         // Standard's passes, each naming the setup that loads a clump's matrix from _GrassInstances; target 4.5 for the StructuredBuffer read; no Meta pass (not lightmapped)
         HLSLINCLUDE
         #include "Packages/com.saltbox.saga/World/Grass/Shaders/GrassInput.hlsl"
+        // the functions GrassInput's hook macros name; they must be compiled before any pass file expands those hooks
+        #include "Packages/com.saltbox.saga/World/Grass/Shaders/GrassInstancing.hlsl"
+        #include "Packages/com.saltbox.saga/World/Grass/Shaders/GrassDeformation.hlsl"
+        #include "Packages/com.saltbox.saga/World/Grass/Shaders/GrassCoverage.hlsl"
+        #include "Packages/com.saltbox.saga/World/Grass/Shaders/GrassSurface.hlsl"
         ENDHLSL
 
         Pass

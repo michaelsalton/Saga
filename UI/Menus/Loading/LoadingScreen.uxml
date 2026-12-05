@@ -4,7 +4,7 @@
         <ui:VisualElement name="spinner" class="loading-spinner" picking-mode="Ignore" />
         <ui:Label name="prompt" class="loading-prompt" picking-mode="Ignore">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="SagaUI" entry="loading.continue" />
+                <Unity.Localization.LocalizedString property="text" table="SagaUI" entry="loading.continue" />
             </Bindings>
         </ui:Label>
     </ui:VisualElement>

@@ -19,9 +19,11 @@ namespace Saga.UI
         [SerializeField] InputActionAsset controls;
         // button art for those hints; without it every hint draws as a text keycap
         [SerializeField] ControlGlyphs glyphs;
-        // per UI, not per screen: every menu this root opens follows it, e.g. the main menu's settings on the left and the pause menu's on the right
-        [Tooltip("Screen edge every menu opened on this UI sits against, including sub-menus like Settings.")]
-        [SerializeField] MenuSide menuSide = MenuSide.Right;
+        // per UI, not per screen: every menu this root opens follows it, sub-menus like Settings included; the info panel beside a menu takes the other side
+        [Tooltip("Screen edge every menu opened on this UI sits against, including sub-menus like Settings. Setting descriptions appear on the opposite side.")]
+        [SerializeField] MenuSide menuSide = MenuSide.Left;
+        [Tooltip("Widest the menus and HUD text spread, as width / height. On a wider monitor they keep to a centred band of this shape instead of the far edges; backgrounds still fill the screen. 0 for no limit.")]
+        [SerializeField] float maxContentAspect = 21f / 9f;
 
         // on the screen layer, where Components.uss mirrors every .menu panel to the left edge
         public const string MenusLeftClass = "menus-left";
@@ -32,6 +34,11 @@ namespace Saga.UI
         Vector2Int authoredReferenceResolution;
         float scale = 1f;
         int loadedVersion = -1;
+        // what the insets were last worked out from; checked every frame, recomputed only when one changes
+        Rect lastSafeRect;
+        Vector2Int lastScreenSize;
+        float lastPanelWidth;
+        float lastMaxContentAspect;
 
         // multiplies the size of everything on the panel; only meaningful in Scale With Screen Size mode
         public float Scale
@@ -80,6 +87,24 @@ namespace Saga.UI
             HudLayer.Active.Remove(Hud);
         }
 
+        // a window resize, a rotation, a UI Scale change or a monitor swap can each move the safe area, and none of them says so
+        void LateUpdate()
+        {
+            if (screenLayer == null) return;
+            float panelWidth = screenLayer.layout.width;
+            if (float.IsNaN(panelWidth) || panelWidth <= 0f || Screen.width <= 0) return;
+            var screenSize = new Vector2Int(Screen.width, Screen.height);
+            if (Screen.safeArea == lastSafeRect && screenSize == lastScreenSize && panelWidth == lastPanelWidth && maxContentAspect == lastMaxContentAspect) return;
+            lastSafeRect = Screen.safeArea;
+            lastScreenSize = screenSize;
+            lastPanelWidth = panelWidth;
+            lastMaxContentAspect = maxContentAspect;
+            // the layer spans the screen, so its width over the screen's is the panel's scale, whatever the scale mode
+            Vector4 insets = SafeArea.ScreenInsets(maxContentAspect) * (panelWidth / Screen.width);
+            Screens.SafeInsets = insets;
+            Hud.SafeInsets = insets;
+        }
+
         // prompts and dots behind a menu would point at things the player can't use right now
         void OnBlockingChanged(bool blocking) => Hud.Hidden = blocking;
 
@@ -90,6 +115,13 @@ namespace Saga.UI
             loadedVersion = version;
             Hud.AttachLayer(root.Q("hud-layer"));
             screenLayer = root.Q("screen-layer");
+            // a refused press shakes whatever refused it, e.g. a slider already at its end, so it's seen as well as heard
+            root.RegisterCallback<UICueEvent>(cueEvent =>
+            {
+                if (cueEvent.Cue == UICue.Denied && cueEvent.target is VisualElement refused) Motion.Shake(refused);
+            });
+            // the new layers have no insets yet; next LateUpdate works them out again
+            lastPanelWidth = 0f;
             Screens.AttachLayer(screenLayer);
             ApplyMenuSide();
         }

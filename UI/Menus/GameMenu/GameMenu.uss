@@ -1,119 +1,246 @@
+/* the game menu: a tinted band between two black bars, the tabs in the top bar between their shoulder-button hints,
+   and the list tabs in three columns: list, picture, text */
 .game-menu {
     flex-grow: 1;
-    background-color: rgb(0, 0, 0);
+    background-color: rgb(26, 28, 40);
     --color-text: rgb(255, 255, 255);
     --color-text-dim: rgba(255, 255, 255, 0.5);
     --color-text-disabled: rgba(255, 255, 255, 0.2);
+    /* the pale cyan of the selected tab, the open entry and the arrow beside it */
+    --color-highlight: rgb(214, 240, 252);
+    --color-list: rgba(220, 228, 236, 0.62);
+    --color-rule: rgba(255, 255, 255, 0.3);
+    --bar-height: 132px;
+    --menu-edge: 56px;
 }
 
-.game-menu .menu-tabs__content {
-    padding: 0 var(--space-edge);
+.game-menu__band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: var(--bar-height);
+    background-color: rgb(0, 0, 0);
+}
+
+.game-menu__band--top {
+    top: 0;
+}
+
+.game-menu__band--bottom {
+    bottom: 0;
+}
+
+/* tab row: fills the top bar, the headers spread evenly between the two hints */
+.game-menu .menu-tabs__header-row {
+    height: var(--bar-height);
+    margin-bottom: 0;
+    padding: 0 var(--menu-edge);
 }
 
 .game-menu .menu-tabs__header {
     flex-grow: 1;
     flex-basis: 0;
     margin: 0;
+    height: 56px;
+    border-width: 0;
+    font-size: 28px;
+    letter-spacing: 3px;
+    color: rgba(220, 228, 236, 0.55);
     -unity-text-align: middle-center;
+}
+
+.game-menu .menu-tabs__header:hover {
+    color: var(--color-text);
+}
+
+.game-menu .menu-tabs__header--selected,
+.game-menu .menu-tabs__header--selected:hover:enabled,
+.game-menu .menu-tabs__header--selected:active:enabled {
+    color: var(--color-highlight);
+    text-shadow: 0 0 10px rgba(150, 210, 255, 0.7);
+}
+
+/* instead of an underline, a faint block of light that slides behind the selected header */
+.game-menu .menu-tabs__indicator {
+    top: 0;
+    bottom: auto;
+    height: 56px;
+    background-color: rgba(150, 190, 255, 0.08);
+}
+
+.game-menu .menu-tabs__hint {
+    opacity: 0.7;
+}
+
+.game-menu .menu-tabs__content {
+    padding: 64px var(--menu-edge) 0 var(--menu-edge);
 }
 
 .game-menu .menu-button {
     -unity-text-align: middle-left;
 }
 
+/* every level down to the columns takes the space it is given, never the size of its content */
+.game-menu .menu-tabs,
+.game-menu .menu-tabs__content,
 .game-menu .menu-tab {
     flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-height: 0;
 }
 
+/* the columns never size to what they hold: a long title, a tall picture or a long list scrolls or letterboxes inside its column instead of pushing the others */
 .journal {
     flex-grow: 1;
+    flex-basis: 0;
+    min-height: 0;
     flex-direction: row;
+    overflow: hidden;
+}
+
+/* left column: a ruled heading with the read count, the list under it */
+.journal__side {
+    width: 27%;
+    flex-shrink: 0;
+    flex-grow: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.journal__side-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: var(--space-2);
+    padding-bottom: 4px;
+    border-bottom-width: 1px;
+    border-color: var(--color-rule);
+}
+
+.journal__heading,
+.journal__count {
+    padding: 0;
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: 1px;
+    color: rgba(230, 236, 242, 0.85);
 }
 
 .journal__list {
-    width: 35%;
-    flex-shrink: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-height: 0;
 }
 
-/* category headers: plain text over their cards, the chevron in the left gutter */
+/* entries and category headers are plain lines of spaced capitals; the gutter on the left holds the arrow, the "!" and the chevron */
+.journal__entry,
 .journal__list .journal__category {
-    padding-top: var(--space-2);
-    padding-bottom: var(--space-2);
-    padding-left: 40px;
-    padding-right: 24px;
+    min-height: 44px;
+    margin: 0;
+    padding: 4px 24px 4px 34px;
+    border-width: 0;
+    border-radius: 0;
+    background-color: transparent;
+    font-size: 28px;
+    letter-spacing: 3px;
+    color: var(--color-list);
+    -unity-text-align: middle-left;
+    white-space: normal;
+    transition-property: color;
+    transition-duration: var(--duration-fast);
+}
+
+.journal__list .journal__category {
+    padding-top: var(--space-1);
+    font-size: 22px;
     -unity-font-style: bold;
 }
 
-.journal__category-items {
-    margin-bottom: var(--space-2);
+.journal__entry:hover:enabled,
+.journal__entry:active:enabled,
+.journal__entry:focus:enabled {
+    background-color: transparent;
 }
 
-/* entries are cards: a thin outline on a faint tint, icon on the left, text after it; they drop .menu-button and .unity-button in code */
-.journal__entry {
-    flex-direction: row;
-    align-items: center;
-    min-height: 80px;
-    margin: 0 0 var(--space-1) 0;
-    padding: var(--space-1) 40px var(--space-1) 104px;
-    border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.22);
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
-    background-color: rgba(255, 255, 255, 0.04);
-    font-size: var(--font-size-body);
-    color: var(--color-text);
-    -unity-text-align: middle-left;
-    white-space: normal;
-    transition-property: border-color, background-color;
-    transition-duration: 0.08s;
+.journal__category-items {
+    margin-bottom: var(--space-1);
 }
 
 /* highlighted the way menu buttons are: focus for a gamepad, hover instead while the mouse drives */
 .journal__entry:focus {
-    border-color: rgba(255, 255, 255, 0.6);
-    background-color: rgba(255, 255, 255, 0.08);
+    color: var(--color-text);
 }
 
 .pointer-mode .journal__entry:focus {
-    border-color: rgba(255, 255, 255, 0.22);
-    background-color: rgba(255, 255, 255, 0.04);
+    color: var(--color-list);
 }
 
 .pointer-mode .journal__entry:hover {
-    border-color: rgba(255, 255, 255, 0.6);
-    background-color: rgba(255, 255, 255, 0.08);
+    color: var(--color-text);
 }
 
 /* the open entry; doubled classes so it outranks the focus and hover rules above */
 .journal__entry.journal__entry--selected,
 .pointer-mode .journal__entry.journal__entry--selected {
-    border-color: var(--color-text);
-    background-color: rgba(255, 255, 255, 0.12);
+    color: var(--color-highlight);
+    text-shadow: 0 0 8px rgba(150, 210, 255, 0.6);
 }
 
-.journal__entry-icon {
+/* clips the right half of a turned square, leaving a triangle that points at the entry */
+.journal__marker {
     position: absolute;
-    left: 32px;
+    left: 6px;
     top: 50%;
-    width: 40px;
-    height: 40px;
-    margin-top: -20px;
-    -unity-background-scale-mode: scale-to-fit;
-    -unity-background-image-tint-color: rgba(255, 255, 255, 0.5);
+    width: 9px;
+    height: 18px;
+    margin-top: -9px;
+    overflow: hidden;
+    display: none;
 }
 
-.journal__entry-icon--note {
-    background-image: url("Icons/JournalNote.png");
+.journal__marker-arrow {
+    position: absolute;
+    left: -6.5px;
+    top: 2.5px;
+    width: 13px;
+    height: 13px;
+    rotate: 45deg;
+    background-color: var(--color-highlight);
 }
 
-.journal__entry-icon--image {
-    background-image: url("Icons/JournalImage.png");
+.journal__entry--selected .journal__marker {
+    display: flex;
 }
 
-.journal__entry-icon--term {
-    background-image: url("Icons/JournalTerm.png");
+.journal__new-mark {
+    position: absolute;
+    left: 6px;
+    top: 0;
+    bottom: 0;
+    padding: 0;
+    margin: 0;
+    font-size: 26px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+    color: var(--color-highlight);
+    display: none;
+}
+
+.journal__entry--new .journal__new-mark {
+    display: flex;
+}
+
+/* the arrow takes the gutter on the open entry, which is read by then anyway */
+.journal__entry--selected .journal__new-mark {
+    display: none;
+}
+
+/* a header's chevron has the gutter, so its "!" goes at the far end instead */
+.journal__category .journal__new-mark {
+    left: auto;
+    right: var(--space-1);
 }
 
 /* a square with two borders, turned to point right when folded and down when open */
@@ -126,10 +253,10 @@
     margin-top: -6px;
     border-right-width: 2px;
     border-bottom-width: 2px;
-    border-color: var(--color-text-dim);
+    border-color: var(--color-list);
     rotate: -45deg;
     transition-property: rotate;
-    transition-duration: 0.12s;
+    transition-duration: var(--duration-medium);
 }
 
 .journal__category--expanded .journal__chevron {
@@ -143,71 +270,89 @@
 }
 
 .pointer-mode .journal__category:focus .journal__chevron {
-    border-color: var(--color-text-dim);
+    border-color: var(--color-list);
 }
 
 .pointer-mode .journal__category:hover .journal__chevron {
     border-color: var(--color-text);
 }
 
-.journal__new-dot {
-    position: absolute;
-    right: var(--space-2);
-    top: 50%;
-    width: 8px;
-    height: 8px;
-    margin-top: -4px;
-    border-top-left-radius: 4px;
-    border-top-right-radius: 4px;
-    border-bottom-left-radius: 4px;
-    border-bottom-right-radius: 4px;
-    background-color: rgb(255, 255, 255);
-    display: none;
+/* middle column: the open entry's picture, centred; an illustration sits back, a photo fills the column */
+.journal__showcase {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
 }
 
-.journal__entry--new .journal__new-dot {
-    display: flex;
+/* pinned to the column's edges rather than laid out in it, so no picture's size can move anything else; ScaleToFit letterboxes it inside.
+   An illustration sits back from the edges, a photo fills more of the column */
+.journal__image {
+    position: absolute;
+    left: 96px;
+    right: 96px;
+    top: 48px;
+    bottom: 192px;
+}
+
+.journal--images .journal__image {
+    left: 48px;
+    right: 48px;
+    top: 0;
+    bottom: 96px;
+}
+
+/* right column: ruled title, the category under it, then the text */
+.journal__reader {
+    width: 27%;
+    flex-shrink: 0;
+    flex-grow: 0;
+    min-height: 0;
+    overflow: hidden;
 }
 
 .journal__placeholder {
-    flex-grow: 1;
-    -unity-text-align: middle-center;
-    font-size: var(--font-size-body);
+    padding: 0;
+    font-size: 22px;
     color: var(--color-text-dim);
-}
-
-.journal__reader {
-    flex-grow: 1;
-    flex-basis: 0;
-    margin-left: var(--space-edge);
-    padding: 48px;
-    background-color: rgba(255, 255, 255, 0.05);
+    white-space: normal;
 }
 
 .journal__title {
-    margin-bottom: var(--space-2);
-    font-size: var(--font-size-title);
-    color: var(--color-text);
+    padding: 0 0 4px 0;
+    margin: 0;
+    border-bottom-width: 1px;
+    border-color: var(--color-rule);
+    font-size: 26px;
+    letter-spacing: 2px;
+    color: rgba(230, 236, 242, 0.92);
+    white-space: normal;
+}
+
+.journal__subtitle {
+    margin: 6px 0 0 40px;
+    padding: 0;
+    font-size: 18px;
+    letter-spacing: 1px;
+    color: rgba(220, 228, 236, 0.6);
     white-space: normal;
 }
 
 .journal__page {
     flex-grow: 1;
     flex-shrink: 1;
-}
-
-.journal__image {
-    height: 400px;
-    margin-bottom: var(--space-2);
-}
-
-.journal--images .journal__image {
-    height: 560px;
+    flex-basis: 0;
+    min-height: 0;
+    margin-top: var(--space-2);
+    margin-bottom: 96px;
 }
 
 .journal__body {
-    font-size: var(--font-size-body);
-    color: var(--color-text);
+    padding: 0;
+    font-size: 22px;
+    color: rgba(220, 226, 234, 0.75);
     white-space: normal;
 }
 
@@ -217,25 +362,13 @@
     color: var(--color-text-dim);
 }
 
+/* the bottom bar: fills the lower black band, the way out on the right */
 .game-menu__bar {
+    height: var(--bar-height);
     flex-direction: row;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
-    padding: var(--space-2) var(--space-edge);
-}
-
-.game-menu__hints {
-    flex-direction: row;
-}
-
-.game-menu__hint {
-    margin-right: var(--space-2);
-    font-size: var(--font-size-body);
-    color: var(--color-text-dim);
-}
-
-.game-menu__actions {
-    flex-direction: row-reverse;
+    padding: 0 var(--menu-edge);
 }
 
 .game-menu__bar-button {
@@ -252,4 +385,144 @@
 .game-menu__bar-button:active:enabled {
     color: var(--color-text);
     background-color: transparent;
+}
+
+/* map tab: the map fills everything between the two black bars, out past the content's padding, and the list and details float over it */
+.map {
+    flex-grow: 1;
+}
+
+/* pulled out over .menu-tabs__content's padding (64px top, --menu-edge each side) so the map runs edge to edge */
+.map__viewport {
+    position: absolute;
+    left: -56px;
+    right: -56px;
+    top: -64px;
+    bottom: 0;
+    overflow: hidden;
+    background-color: rgb(0, 0, 0);
+}
+
+/* MapTab sizes and moves this for pan and zoom; at its furthest out it still covers the whole viewport */
+.map__canvas {
+    position: absolute;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* darkens the map toward the sides so the list and details stay readable; MapTab draws the gradient */
+.map__shade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.map__side {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 96px;
+    width: 27%;
+}
+
+.map__details {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 96px;
+    width: 27%;
+    display: none;
+}
+
+.map__body {
+    margin-top: var(--space-2);
+}
+
+/* the location lines sit over the map, so they get a shadow to lift them off busy terrain */
+.map__list .journal__entry,
+.map__details Label,
+.map__side Label {
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+/* "????": a location that hasn't been found yet */
+.journal__entry:disabled {
+    color: rgba(220, 228, 236, 0.35);
+    opacity: 1;
+}
+
+/* zero-size anchor at the marker's spot; the icon and label hang centred around it */
+.map__marker {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: visible;
+}
+
+/* the default: a white diamond with a dark rim so it reads on light and dark parts of the map */
+.map__marker-icon {
+    position: absolute;
+    left: -9px;
+    top: -9px;
+    width: 18px;
+    height: 18px;
+    rotate: 45deg;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0.8);
+    background-color: rgb(255, 255, 255);
+    transition-property: scale;
+    transition-duration: var(--duration-medium);
+    transition-timing-function: var(--ease-out);
+}
+
+.map__marker--custom .map__marker-icon {
+    left: -20px;
+    top: -20px;
+    width: 40px;
+    height: 40px;
+    rotate: 0deg;
+    border-width: 0;
+    background-color: transparent;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* the picked location grows a little and shows its name; the others are icons only */
+.map__marker--selected .map__marker-icon {
+    scale: 1.4 1.4;
+}
+
+.map__marker-label {
+    position: absolute;
+    left: 0;
+    top: 18px;
+    translate: -50% 0;
+    padding: 2px 8px;
+    font-size: 20px;
+    letter-spacing: 2px;
+    color: var(--color-highlight);
+    background-color: rgba(0, 0, 0, 0.6);
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    display: none;
+}
+
+.map__marker--selected .map__marker-label {
+    display: flex;
+}
+
+.map__marker--custom .map__marker-label {
+    top: 30px;
+}
+
+.map__hints {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: var(--space-2);
+    font-size: 20px;
+    color: var(--color-text-dim);
+    -unity-text-align: middle-center;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
 }

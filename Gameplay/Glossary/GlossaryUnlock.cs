@@ -9,7 +9,7 @@ namespace Saga.Gameplay
         [Tooltip("Unlock when the player enters this object's trigger collider. Off: only when Unlock is called.")]
         [SerializeField] bool unlockOnTriggerEnter = true;
 
-        public void Unlock() => Glossary.UnlockAndNotify(entries);
+        public void Unlock() => Glossary.Unlock(entries);
 
         void OnTriggerEnter(Collider other)
         {

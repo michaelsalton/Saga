@@ -11,6 +11,7 @@ namespace Saga.Gameplay
             SaveSystem.BeginNew();
             // the journal is static, so a run quit to the main menu would otherwise hand its notes to the next one
             Journal.Clear();
+            Map.Clear();
             SceneLoader.Load(sceneName, waitForContinue: true);
         }
 

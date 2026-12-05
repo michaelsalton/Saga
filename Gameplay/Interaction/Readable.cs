@@ -31,8 +31,8 @@ namespace Saga.Gameplay
             }
             // only the first read collects; picking it up again off the desk shouldn't announce anything
             if (Journal.Add(note)) Notifications.Post(new Notification(GameplayStrings.Get("notify.item_collected"), note.Title, note.Image));
-            // every read, not only the first: entries added to the note after it was collected still unlock; already-unlocked ones stay quiet
-            Glossary.UnlockAndNotify(note.GlossaryEntries);
+            // every read, not only the first: entries added to the note after it was collected still unlock
+            Glossary.Unlock(note.GlossaryEntries);
         }
     }
 }

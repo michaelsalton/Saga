@@ -28,7 +28,6 @@ Shader "Saga/Foliage"
         // ToggleOff so the default needs no keyword: a fresh material sways by height without the inspector touching it
         [ToggleOff(_WIND_HEIGHT_FALLOFF_OFF)] _WindHeightFalloff ("Sway Increases With Height", Float) = 1
         _BranchResponse ("Branch Response", Range(0, 1)) = 1
-        _FlutterResponse ("Leaf Flutter Response", Range(0, 1)) = 1
     }
 
     SubShader

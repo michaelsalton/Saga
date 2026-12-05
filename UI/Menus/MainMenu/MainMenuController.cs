@@ -23,6 +23,7 @@ namespace Saga.UI
         [SerializeField] VisualTreeAsset keyBindingsMenuTemplate;
         [SerializeField] VisualTreeAsset keyBindingsTemplate;
         [SerializeField] VisualTreeAsset audioTemplate;
+        [SerializeField] VisualTreeAsset accessibilityTemplate;
         [SerializeField] VisualTreeAsset saveSlotsTemplate;
         [Header("Credits")]
         [SerializeField] Credits credits;
@@ -41,10 +42,13 @@ namespace Saga.UI
             // read once up front: Continue is enabled only if a file actually loads, not merely exists
             save = SaveSlots.MostRecent();
             var settingsScreen = SettingsScreen.Create(GameSettings.Current, uiRoot, controls,
-                settingsTemplate, displayTemplate, graphicsTemplate, controlsTemplate, keyBindingsMenuTemplate, keyBindingsTemplate, audioTemplate);
+                settingsTemplate, displayTemplate, graphicsTemplate, controlsTemplate, keyBindingsMenuTemplate, keyBindingsTemplate, audioTemplate, accessibilityTemplate);
             var creditsScreen = credits != null && creditsTemplate != null ? new CreditsScreen(creditsTemplate, credits, creditsPixelsPerSecond) : null;
             loadScreen = saveSlotsTemplate != null ? new SaveSlotScreen(saveSlotsTemplate, SaveSlotScreen.Mode.Load, OnLoadSlot) : null;
             mainMenu = new MainMenuScreen(mainMenuTemplate, settingsScreen, creditsScreen, loadScreen, title, save != null, OnContinue, OnNewGame);
+            // built now, invisibly, so the first open of each is as quick as the rest
+            uiRoot.Screens.Prewarm(settingsScreen.AllScreens);
+            uiRoot.Screens.Prewarm(new UIScreen[] { creditsScreen, loadScreen });
         }
 
         void Start()

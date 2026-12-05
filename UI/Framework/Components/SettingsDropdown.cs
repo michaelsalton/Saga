@@ -36,8 +36,9 @@ namespace Saga.UI
             }
         }
 
-        // fixed lists go straight into UXML as "Low,Medium,High"; lists built at runtime come through Choices
-        [UxmlAttribute]
+        // fixed lists go straight into UXML as "Low,Medium,High"; lists built at runtime come through Choices.
+        // CreateProperty so a LocalizedString can bind a translated "Low,Medium,High" entry here: UXML can't bind a list from a table directly
+        [UxmlAttribute, CreateProperty]
         public string Options
         {
             get => string.Join(",", choices);

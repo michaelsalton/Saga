@@ -314,20 +314,16 @@ half2 SagaTerrainSamplePaint(float2 positionXZ)
 
 // set as globals by SagaGrass, so they live outside UnityPerMaterial; unset, the tint's alpha is 0 and the terrain draws untouched
 half4 _GrassGroundTint;
-float4 _GrassGroundLayerDensity;
-float2 _GrassGroundPaintDensity;
 // cosines of the slopes where grass starts thinning (x) and where it's gone (y)
 float2 _GrassGroundSlopeCos;
 
 // the ground under grass sits in the blades' shade, and ground past the grass window has to carry the field's colour on its own, so the share SagaGrass grows grass on moves toward the tint
-half3 SagaTerrainGrassGround(half3 albedo, half4 weights, float3 paintShares, half cosSlope)
+half3 SagaTerrainGrassGround(half3 albedo, half cosSlope)
 {
     [branch] if (_GrassGroundTint.a <= 0.0h)
         return albedo;
-    // the same share GrassPlacement.compute's LayerDensity gives: paint takes its share away from whatever band is under it
-    float grassShare = dot(float4(weights), _GrassGroundLayerDensity) * paintShares.x + dot(paintShares.yz, _GrassGroundPaintDensity);
     // the placement's SlopeDensity, from the mesh normal instead of the heightmap's differences, which agree to within the mesh's LOD error
-    grassShare *= smoothstep(_GrassGroundSlopeCos.y, _GrassGroundSlopeCos.x, cosSlope);
+    float grassShare = smoothstep(_GrassGroundSlopeCos.y, _GrassGroundSlopeCos.x, cosSlope);
     return lerp(albedo, _GrassGroundTint.rgb, half(saturate(grassShare)) * _GrassGroundTint.a);
 }
 
@@ -457,8 +453,7 @@ SagaSurface SagaSampleTerrainSurface(float3 positionWS, half3 geometricNormalWS,
     [branch] if (paintBlended.y > 0.0h) SagaAccumulateTerrainLayer(SAGA_TERRAIN_LAYER(5, layerUV5), paintBlended.y, sum);
 
     SagaSurface surface;
-    // the band weights before the height blend, as the placement reads them, so the tint follows where clumps are placed rather than where stones poke through
-    surface.albedo = SagaTerrainGrassGround(sum.albedo, weights, SagaTerrainPaintShares(paint), geometricNormalWS.y);
+    surface.albedo = SagaTerrainGrassGround(sum.albedo, geometricNormalWS.y);
     surface.roughness = sum.roughness;
     surface.metallic = sum.metallic;
     surface.ao = sum.ao;

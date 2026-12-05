@@ -5,3 +5,24 @@
     right: 0;
     bottom: 0;
 }
+
+/* screens fade in and out, sliding a little from the screen edge the menus sit against; UIScreen adds and removes the class */
+.screen {
+    transition-property: opacity, translate, scale;
+    transition-duration: var(--duration-medium);
+    transition-timing-function: var(--ease-out);
+}
+
+/* after .screen so it wins: a screen swapped in for another appears at once; UIScreen puts it on for two frames */
+.screen--snap {
+    transition-duration: 0s;
+}
+
+.screen--hidden {
+    opacity: 0;
+    translate: 24px 0;
+}
+
+.menus-left .screen--hidden {
+    translate: -24px 0;
+}

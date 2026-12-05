@@ -157,7 +157,7 @@ MonoBehaviour:
   - control: 2
     sprite: {fileID: -4842122482347598607, guid: efcfe39dc71d7994fb926ce301a7a777, type: 3}
   - control: space
-    sprite: {fileID: -557078281788634498, guid: 650648342a07ff24bb49424af2a02a1f, type: 3}
+    sprite: {fileID: 3458353323414804869, guid: a0b90c29bed205c4a9049c13a54f9e51, type: 3}
   - control: escape
     sprite: {fileID: 5161238624427270819, guid: 470724563dadf704fbce3868456ef4af, type: 3}
   - control: enter

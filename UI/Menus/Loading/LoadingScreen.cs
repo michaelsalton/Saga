@@ -11,13 +11,10 @@ namespace Saga.UI
     [DisallowMultipleComponent]
     public class LoadingScreen : SceneCover
     {
-        // Resources path; the game supplies this asset, so Saga only knows its name
-        // the game's own settings under any Resources/Saga folder win; the package's default otherwise, under a separate path so the two never collide
-        public const string SettingsResourcePath = "Saga/LoadingScreenSettings";
-        public const string DefaultSettingsResourcePath = "SagaDefaults/LoadingScreenSettings";
+        // the package's own settings, in Defaults/Resources
+        public const string SettingsResourcePath = "LoadingScreenSettings";
 
-        public static LoadingScreenSettings LoadSettings() =>
-            Resources.Load<LoadingScreenSettings>(SettingsResourcePath) ?? Resources.Load<LoadingScreenSettings>(DefaultSettingsResourcePath);
+        public static LoadingScreenSettings LoadSettings() => Resources.Load<LoadingScreenSettings>(SettingsResourcePath);
 
         LoadingScreenSettings settings;
         PanelRenderer panelRenderer;
@@ -37,7 +34,7 @@ namespace Saga.UI
             var loaded = LoadSettings();
             if (loaded == null)
             {
-                Debug.LogWarning($"No Resources/{SettingsResourcePath} or Resources/{DefaultSettingsResourcePath} asset; scene loads will cut instead of covering.");
+                Debug.LogWarning($"No Resources/{SettingsResourcePath} asset; scene loads will cut instead of covering.");
                 return;
             }
 

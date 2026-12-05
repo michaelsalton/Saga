@@ -4,7 +4,6 @@
     "references": [
         "Saga.Audio",
         "Unity.InputSystem",
-        "Unity.Localization",
         "Unity.ResourceManager"
     ],
     "includePlatforms": [],
